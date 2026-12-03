@@ -1,4 +1,7 @@
 cache/
+dist/
+editions/
+editions.json
 node_modules/
 index.html
 titles.json

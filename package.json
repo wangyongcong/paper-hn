@@ -12,6 +12,8 @@
     "url-toolkit": "^2.2.0"
   },
   "scripts": {
+    "generate": "node ./bin/generate-html.mjs",
+    "generate:fresh": "node ./bin/generate-html.mjs --refresh",
     "watch": "nodemon -e mjs,pug ./bin/generate-html.mjs"
   }
 }

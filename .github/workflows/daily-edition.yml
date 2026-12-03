@@ -1,0 +1,73 @@
+name: Daily Paper HN Edition
+
+on:
+  schedule:
+    # Runs every day at 12:00 UTC (6:00 AM CST / 7:00 AM EST)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      feed:
+        description: 'HN feed to publish'
+        required: false
+        default: 'topstories'
+        type: choice
+        options:
+          - topstories
+          - beststories
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-hn-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Restore existing gh-pages archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$REPO_URL" gh-pages >/dev/null 2>&1; then
+            git clone --branch gh-pages --single-branch --depth 1 "$REPO_URL" dist
+          else
+            mkdir -p dist
+            git -C dist init -b gh-pages
+            git -C dist remote add origin "$REPO_URL"
+          fi
+
+      - name: Generate daily edition
+        env:
+          FEED: ${{ github.event.inputs.feed || 'topstories' }}
+        run: |
+          node ./bin/generate-html.mjs --out dist --refresh --feed "$FEED"
+          touch dist/.nojekyll
+          printf 'hn.ycwang.me\n' > dist/CNAME
+
+      - name: Publish to gh-pages branch
+        run: |
+          git -C dist config user.name "github-actions[bot]"
+          git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C dist add -A
+          if ! git -C dist diff --cached --quiet; then
+            EDITION_DATE=$(node -p "JSON.parse(require('fs').readFileSync('dist/editions.json', 'utf8')).latest")
+            git -C dist commit -m "Publish edition ${EDITION_DATE}"
+            git -C dist push origin gh-pages
+          else
+            echo "No changes to publish."
+          fi

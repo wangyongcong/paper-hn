@@ -1,130 +1,1086 @@
 doctype html
 html(lang="en")
+	- const resolvedBase = typeof basePath === 'string' ? basePath : '.'
+	- const allEditions = Array.isArray(editions) && editions.length ? editions : (editionKey ? [editionKey] : [])
+	- const currentIdx = editionKey ? allEditions.indexOf(editionKey) : allEditions.length - 1
+	- const prevEdition = currentIdx > 0 ? allEditions[currentIdx - 1] : null
+	- const nextEdition = currentIdx >= 0 && currentIdx < allEditions.length - 1 ? allEditions[currentIdx + 1] : null
+	- const latestEdition = allEditions.length ? allEditions[allEditions.length - 1] : editionKey
+	- const isLatest = !editionKey || editionKey === latestEdition
+	- const issueNumber = stories.length ? Math.max(...stories.map(s => s.id)) : ''
+	- const bannerStories = stories.slice(0, 2)
+	- const featureStories = stories.slice(2, 5)
+	-
+	- // Pack Tier 3 (4-col standard grid) so imageless stories stack 2-per-column
+	- // instead of leaving tall blank voids beside photo stories.
+	- const restPool = stories.slice(5)
+	- const minBriefs = restPool.length >= 14 ? 6 : 0
+	- const maxStandardSlots = 12
+	- const packedSlots = []
+	- let openStack = null
+	- const usedIndices = new Set()
+	- for (let i = 0; i < restPool.length; i++) {
+	-   const remainingAfter = restPool.length - usedIndices.size - 1
+	-   const story = restPool[i]
+	-   if (story.image) {
+	-     if (packedSlots.length >= maxStandardSlots) continue
+	-     if (remainingAfter < minBriefs) break
+	-     packedSlots.push({ type: 'single', stories: [story], indices: [i] })
+	-     usedIndices.add(i)
+	-   } else if (openStack && openStack.stories.length < (openStack.stories.every(s => !s.paragraph) ? 3 : 2)) {
+	-     if (remainingAfter < minBriefs) break
+	-     openStack.stories.push(story)
+	-     openStack.indices.push(i)
+	-     usedIndices.add(i)
+	-     if (openStack.stories.length >= (openStack.stories.every(s => !s.paragraph) ? 3 : 2)) {
+	-       openStack = null
+	-     }
+	-   } else {
+	-     if (packedSlots.length >= maxStandardSlots) continue
+	-     if (remainingAfter < minBriefs) break
+	-     openStack = { type: 'stack', stories: [story], indices: [i] }
+	-     packedSlots.push(openStack)
+	-     usedIndices.add(i)
+	-   }
+	- }
+	- // Trim trailing partial row on desktop (keep multiples of 4 when >= 4 slots)
+	- const fullRowCount = packedSlots.length >= 4 ? packedSlots.length - (packedSlots.length % 4) : packedSlots.length
+	- const standardSlots = packedSlots.slice(0, fullRowCount)
+	- const standardIndexSet = new Set(standardSlots.flatMap(slot => slot.indices))
+	- const briefStories = restPool.filter((_, idx) => !standardIndexSet.has(idx))
+	- const fmtDiscussion = (story) => { const c = story.descendants; return Number.isInteger(c) && c >= 0 ? c.toLocaleString('en-US') + (c === 1 ? ' comment' : ' comments') : 'HN discussion' }
+	- const fmtShortKey = (key) => { const d = new Date(key + 'T12:00:00Z'); return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) }
 	head
-		title Paper HN
+		title=editionKey ? `Paper HN — ${editionKey}` : 'Paper HN'
 		meta(charset='utf-8')
-		meta(name="viewport" content="initial-scale=1")
+		meta(name="viewport" content="width=device-width, initial-scale=1")
 		style.
-			body {font-family: serif}
-			h1 {font-size: 300%; text-align: center; margin-bottom: 0.5em}
-			.mastspan {border-top: 1px solid black; border-bottom: 1px solid black; padding: 0.25em 0.5em; display: flex; justify-content: space-between}
-			progress {display: block; margin: 2em auto; width: 100%; max-width: 25em}
-			a:link, a:visited {text-decoration: none; color: inherit}
-			a:link:hover {text-decoration: underline}
-			main {margin: -2em auto 0}
-			.grid-item, .grid-sizer {width: 100%; max-width: 25em; margin: 2em}
-			@media screen and (max-width: 58em) {.grid-item, .grid-sizer {margin: 2em 0}}
-			main section {border-bottom: 1px solid black; padding-bottom: 2em; margin-bottom: 0 !important}
-			main section:nth-child(-n+3) {max-width: 54em}
-			main section:nth-child(-n+3) h2 {font-size: 220%}
-			main section:nth-child(-n+3) img {filter: none}
-			main section:nth-child(n+10) h2 {font-size: 120%}
-			main section img {max-width: 100%; filter: grayscale(100%); display: block; margin: 0 auto 0.5em}
-			main section:hover img {filter: none}
-			h2 {margin: 0 0 0.5em}
-			main section p {margin-top: 0.25em;}
-			p {margin: 0; -webkit-hyphens: auto; -moz-hyphens: auto; -ms-hyphens: auto; -o-hyphens: auto; word-break:break-word; hyphens: auto; text-align: justify}
-			.keyword {font-family: sans-serif}
-			.keyword a:link, .imprint a:link {text-decoration: underline}
-			.job {margin-top: 1em; padding-bottom: 1em}
-			.job p {font-size: 90%}
-			.imprint {margin-top: 2em}
-			.imprint p {border: 1px solid black; padding: 0.75em}
-		meta(property='og:url' content='https://www.wolfgangfaust.com/project/paper-hn/')
+			:root {
+				--paper: #faf8f4;
+				--paper-raised: #ffffff;
+				--paper-tint: #efebe1;
+				--ink: #171614;
+				--ink-muted: #58524a;
+				--rule: #1c1a17;
+				--rule-light: #d5cfc4;
+				--font-serif: Georgia, "Times New Roman", Times, serif;
+				--font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+			}
+			* { box-sizing: border-box }
+			html { background: var(--paper); color: var(--ink) }
+			body {
+				margin: 0;
+				background: var(--paper);
+				color: var(--ink);
+				font-family: var(--font-serif);
+				line-height: 1.5;
+				-webkit-font-smoothing: antialiased;
+			}
+			a:link, a:visited { color: inherit; text-decoration: none }
+			a:hover { text-decoration: underline }
+
+			.page {
+				max-width: 1320px;
+				margin: 0 auto;
+				padding: 1.5rem 1.75rem 3.5rem;
+			}
+
+			/* Masthead */
+			.masthead {
+				margin-bottom: 1.5rem;
+			}
+			.masthead-title {
+				font-size: clamp(2.4rem, 5vw, 3.75rem);
+				font-weight: 700;
+				letter-spacing: -0.02em;
+				line-height: 1.05;
+				text-align: center;
+				margin: 0 0 0.75rem;
+			}
+			.mastspan {
+				position: relative;
+				border-top: 1px solid var(--rule);
+				border-bottom: 3px double var(--rule);
+				padding: 0.45rem 0.25rem;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.5rem 1rem;
+				font-size: 0.875rem;
+				line-height: 1.35;
+			}
+			.mast-meta {
+				display: flex;
+				align-items: baseline;
+				gap: 0.6rem;
+				font-family: var(--font-sans);
+				font-variant-numeric: lining-nums tabular-nums;
+				letter-spacing: 0.04em;
+			}
+			.issue-number {
+				font-weight: 600;
+				font-size: 0.84rem;
+				color: var(--ink);
+			}
+			.edition-label {
+				font-family: var(--font-sans);
+				font-size: 0.72rem;
+				font-weight: 600;
+				letter-spacing: 0.09em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
+			}
+
+			/* Archive Calendar Navigation */
+			.edition-nav {
+				position: relative;
+				display: flex;
+				align-items: center;
+				gap: 0.35rem;
+				font-family: var(--font-sans);
+				font-size: 0.8125rem;
+			}
+			.nav-link, .cal-trigger {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+				padding: 0.28rem 0.6rem;
+				border: 1px solid var(--rule-light);
+				border-radius: 3px;
+				background: var(--paper-raised);
+				color: var(--ink);
+				font: inherit;
+				line-height: 1.2;
+				cursor: pointer;
+				white-space: nowrap;
+				transition: border-color 120ms ease, background-color 120ms ease;
+			}
+			.nav-link:hover, .cal-trigger:hover {
+				border-color: var(--rule);
+				background: var(--paper-tint);
+				text-decoration: none;
+			}
+			.nav-link.is-disabled {
+				opacity: 0.38;
+				pointer-events: none;
+				background: transparent;
+			}
+			.cal-trigger {
+				font-family: "Times New Roman", Times, serif;
+				font-variant-numeric: lining-nums tabular-nums;
+				font-weight: 700;
+				font-size: 0.875rem;
+				border-color: var(--rule);
+			}
+			.cal-trigger:focus-visible, .nav-link:focus-visible {
+				outline: 2px solid var(--ink);
+				outline-offset: 2px;
+			}
+			.cal-caret {
+				font-family: var(--font-sans);
+				font-size: 0.7rem;
+				opacity: 0.75;
+			}
+			.edition-date-short { display: none }
+			.latest-pill {
+				background: var(--ink);
+				color: var(--paper);
+				border-color: var(--ink);
+				font-weight: 600;
+			}
+			.latest-pill:hover {
+				background: #33302b;
+				color: var(--paper);
+			}
+
+			.cal-popover {
+				position: absolute;
+				top: calc(100% + 0.45rem);
+				right: 0;
+				z-index: 40;
+				width: 268px;
+				background: var(--paper-raised);
+				border: 1.5px solid var(--rule);
+				box-shadow: 0 10px 28px rgba(23, 22, 20, 0.14);
+				padding: 0.75rem;
+				font-family: var(--font-sans);
+			}
+			.cal-popover[hidden] { display: none }
+			.cal-header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding-bottom: 0.55rem;
+				margin-bottom: 0.5rem;
+				border-bottom: 1px solid var(--rule-light);
+			}
+			.cal-month-label {
+				font-family: var(--font-serif);
+				font-weight: 700;
+				font-size: 0.95rem;
+				letter-spacing: 0.01em;
+			}
+			.cal-step {
+				width: 28px;
+				height: 26px;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				border: 1px solid var(--rule-light);
+				border-radius: 3px;
+				background: var(--paper);
+				color: var(--ink);
+				cursor: pointer;
+				font-size: 0.75rem;
+			}
+			.cal-step:hover:not(:disabled) {
+				border-color: var(--rule);
+				background: var(--paper-tint);
+			}
+			.cal-step:disabled {
+				opacity: 0.3;
+				cursor: default;
+			}
+			.cal-grid {
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 3px;
+				text-align: center;
+			}
+			.cal-dow {
+				font-size: 0.68rem;
+				font-weight: 600;
+				letter-spacing: 0.04em;
+				color: var(--ink-muted);
+				padding-bottom: 0.25rem;
+			}
+			.cal-day {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				height: 30px;
+				font-size: 0.78rem;
+				border-radius: 3px;
+				color: var(--ink-muted);
+				opacity: 0.38;
+				font-variant-numeric: tabular-nums;
+			}
+			.cal-day.is-available {
+				opacity: 1;
+				color: var(--ink);
+				background: var(--paper-tint);
+				font-weight: 600;
+				border: 1px solid transparent;
+			}
+			.cal-day.is-available:hover {
+				border-color: var(--rule);
+				text-decoration: none;
+			}
+			.cal-day.is-current {
+				opacity: 1;
+				background: var(--ink);
+				color: var(--paper);
+				font-weight: 700;
+			}
+			.cal-footer {
+				margin-top: 0.6rem;
+				padding-top: 0.5rem;
+				border-top: 1px solid var(--rule-light);
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 0.72rem;
+				color: var(--ink-muted);
+			}
+			.cal-footer a {
+				color: var(--ink);
+				font-weight: 600;
+				text-decoration: underline;
+				text-underline-offset: 2px;
+			}
+
+			/* Broadsheet 12-Track Grid */
+			.broadsheet {
+				display: flex;
+				flex-direction: column;
+				gap: 0;
+			}
+			.band {
+				display: grid;
+				grid-template-columns: repeat(12, minmax(0, 1fr));
+				border-bottom: 1px solid var(--rule-light);
+			}
+			.band-banner {
+				border-bottom: 3px double var(--rule);
+				padding-bottom: 1.5rem;
+				margin-bottom: 1.5rem;
+			}
+			.band-features {
+				border-bottom: 2px solid var(--rule);
+				padding-bottom: 1.5rem;
+				margin-bottom: 1.5rem;
+			}
+			.band-standard {
+				border-bottom: 3px double var(--rule);
+				padding-bottom: 0.25rem;
+				margin-bottom: 1.5rem;
+			}
+			.band-footer-tier {
+				border-bottom: none;
+			}
+
+			/* Shared Story Typography */
+			.story {
+				min-width: 0;
+			}
+			.story-title {
+				margin: 0 0 0.45rem;
+				line-height: 1.18;
+				text-wrap: balance;
+			}
+			.story-link {
+				display: block;
+				overflow-wrap: anywhere;
+			}
+			.story-link:focus-visible {
+				outline: 2px solid var(--ink);
+				outline-offset: 3px;
+				text-decoration: underline;
+			}
+			.story-media {
+				display: block;
+				margin-bottom: 0.65rem;
+				overflow: hidden;
+			}
+			.story-media img {
+				display: block;
+				max-width: 100%;
+				width: auto;
+				height: auto;
+				margin: 0 auto;
+				transition: filter 180ms ease;
+			}
+			.story-meta {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				gap: 0.15rem 0.45rem;
+				margin: 0 0 0.55rem;
+				font: 0.8125rem/1.35 var(--font-sans);
+				color: var(--ink-muted);
+			}
+			.story-meta .discussion {
+				text-decoration: underline;
+				text-underline-offset: 0.16em;
+				text-decoration-thickness: 0.07em;
+			}
+			.story-excerpt {
+				margin: 0;
+				font-size: 0.96rem;
+				line-height: 1.55;
+				text-align: left;
+				text-wrap: pretty;
+				overflow-wrap: break-word;
+			}
+
+			/* Tier 1: Banner (8/12 + 4/12) */
+			.story-lead {
+				grid-column: span 8;
+				padding-right: 1.5rem;
+			}
+			.story-lead .story-title {
+				font-size: clamp(1.85rem, 2.7vw, 2.55rem);
+				line-height: 1.1;
+				margin-bottom: 0.75rem;
+			}
+			.lead-body.has-image {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+				gap: 1.25rem;
+				align-items: start;
+			}
+			.story-lead .story-media {
+				margin-bottom: 0;
+			}
+			.story-lead .story-media img {
+				max-height: 300px;
+				filter: none;
+			}
+			.story-lead .story-excerpt {
+				font-size: 1rem;
+				line-height: 1.56;
+			}
+			.story-lead .story-excerpt + .story-excerpt {
+				margin-top: 0.65rem;
+			}
+			.lead-deck {
+				margin: 0 0 0.65rem;
+				font-size: 1.08rem;
+				line-height: 1.42;
+				font-style: italic;
+				color: var(--ink-muted);
+				text-align: left;
+			}
+
+			.story-colead {
+				grid-column: span 4;
+				border-left: 1px solid var(--rule-light);
+				padding-left: 1.5rem;
+			}
+			.story-colead .story-title {
+				font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+			}
+			.story-colead .story-media img {
+				max-height: 175px;
+				filter: none;
+			}
+
+			/* Adaptive card layout: landscape stacks media on top; portrait puts title on row 1, meta on row 2, digest + image side-by-side on row 3 */
+			.story-card {
+				display: flex;
+				flex-direction: column;
+			}
+			.story-card.is-portrait {
+				display: grid;
+				grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+				grid-template-rows: auto auto 1fr;
+				grid-template-areas:
+					"title title"
+					"meta meta"
+					"excerpt media";
+				column-gap: 0.95rem;
+				row-gap: 0;
+				align-items: start;
+				align-content: start;
+			}
+			.story-card.is-portrait .story-title {
+				grid-area: title;
+				margin-bottom: 0.35rem;
+			}
+			.story-card.is-portrait .story-meta {
+				grid-area: meta;
+				margin-bottom: 0.65rem;
+			}
+			.story-card.is-portrait .story-excerpt {
+				grid-area: excerpt;
+				min-width: 0;
+			}
+			.story-card.is-portrait .story-media {
+				grid-area: media;
+				margin-bottom: 0;
+			}
+			.story-card.is-portrait .story-media img {
+				max-height: 245px;
+				margin: 0 0 0 auto;
+			}
+			.story-standard.story-card.is-portrait {
+				grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+				column-gap: 0.75rem;
+			}
+			.story-standard.story-card.is-portrait .story-media img {
+				max-height: 205px;
+			}
+
+			/* Tier 2: Secondary Features (3 x 4/12) */
+			.story-feature {
+				grid-column: span 4;
+				padding: 0 1.25rem;
+			}
+			.story-feature:nth-child(3n+1) { padding-left: 0 }
+			.story-feature:nth-child(3n) { padding-right: 0 }
+			.story-feature:not(:nth-child(3n+1)) {
+				border-left: 1px solid var(--rule-light);
+			}
+			.story-feature .story-title {
+				font-size: 1.28rem;
+			}
+			.story-feature .story-media img {
+				max-height: 175px;
+				filter: grayscale(100%);
+			}
+			.story-feature:hover .story-media img,
+			.story-feature .story-link:focus-visible .story-media img {
+				filter: none;
+			}
+
+			/* Tier 3: Standard Grid (4 x 3/12 per row, with stacked text-only columns) */
+			.story-standard {
+				grid-column: span 3;
+				padding: 0 1.1rem 1.35rem;
+				margin-bottom: 1.35rem;
+				border-bottom: 1px solid var(--rule-light);
+			}
+			.story-standard:nth-child(4n+1) { padding-left: 0 }
+			.story-standard:nth-child(4n) { padding-right: 0 }
+			.story-standard:not(:nth-child(4n+1)) {
+				border-left: 1px solid var(--rule-light);
+			}
+			.story-standard:nth-last-child(-n+4) {
+				border-bottom: none;
+				margin-bottom: 0;
+				padding-bottom: 1.25rem;
+			}
+			.story-standard .story-title {
+				font-size: 1.08rem;
+				line-height: 1.24;
+			}
+			.story-standard .story-media img {
+				max-height: 140px;
+				filter: grayscale(100%);
+			}
+			.story-standard:hover .story-media img,
+			.story-standard .story-link:focus-visible .story-media img {
+				filter: none;
+			}
+			.story-standard .story-excerpt {
+				font-size: 0.91rem;
+				line-height: 1.48;
+			}
+			.story-stack {
+				display: flex;
+				flex-direction: column;
+				justify-content: flex-start;
+				gap: 1rem;
+			}
+			.story-stacked {
+				padding-top: 1rem;
+				border-top: 1px solid var(--rule-light);
+			}
+			.story-stacked:first-child {
+				padding-top: 0;
+				border-top: none;
+			}
+			.story-stacked .story-title {
+				font-size: 1.06rem;
+				line-height: 1.24;
+			}
+			.story-feature.is-text-only .story-title {
+				font-size: 1.42rem;
+			}
+
+			/* Tier 4: News in Brief (9/12) + Classifieds & Imprint (3/12) */
+			.kicker {
+				font-family: var(--font-sans);
+				font-size: 0.72rem;
+				font-weight: 700;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
+				margin: 0 0 0.85rem;
+				padding-bottom: 0.35rem;
+				border-bottom: 1px solid var(--rule);
+			}
+			.briefs-panel {
+				grid-column: span 9;
+				padding-right: 1.5rem;
+			}
+			.briefs-grid {
+				display: grid;
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+				gap: 0.9rem 1.4rem;
+			}
+			.brief-item {
+				padding-bottom: 0.8rem;
+				border-bottom: 1px solid var(--rule-light);
+			}
+			.brief-item .story-title {
+				font-size: 0.98rem;
+				line-height: 1.28;
+				margin-bottom: 0.28rem;
+			}
+			.brief-item .story-meta {
+				margin-bottom: 0;
+				font-size: 0.76rem;
+			}
+
+			.sidebar-panel {
+				grid-column: span 3;
+				border-left: 1px solid var(--rule-light);
+				padding-left: 1.5rem;
+				display: flex;
+				flex-direction: column;
+				gap: 1.25rem;
+			}
+			.classifieds-box {
+				border: 1px solid var(--rule);
+				padding: 0.9rem;
+				background: var(--paper-raised);
+			}
+			.classifieds-box .kicker {
+				text-align: center;
+				margin-bottom: 0.75rem;
+			}
+			.job {
+				padding: 0.65rem 0;
+				border-bottom: 1px solid var(--rule-light);
+				font-size: 0.88rem;
+				line-height: 1.42;
+			}
+			.job:first-of-type { padding-top: 0 }
+			.job:last-of-type { border-bottom: none; padding-bottom: 0 }
+			.job p { margin: 0 }
+			.job code {
+				font-family: var(--font-sans);
+				font-size: 0.76rem;
+				color: var(--ink-muted);
+			}
+			.imprint {
+				border: 1px solid var(--rule);
+				padding: 0.85rem;
+				font-size: 0.84rem;
+				line-height: 1.5;
+				color: var(--ink-muted);
+			}
+			.imprint p { margin: 0 }
+			.imprint a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px }
+
+			/* Tablet (2-column broadsheet) */
+			@media (max-width: 1023px) {
+				.page { padding: 1.25rem 1.25rem 2.75rem }
+				.story-lead {
+					grid-column: span 12;
+					padding-right: 0;
+					padding-bottom: 1.25rem;
+					margin-bottom: 1.25rem;
+					border-bottom: 1px solid var(--rule-light);
+				}
+				.story-colead {
+					grid-column: span 12;
+					border-left: none;
+					padding-left: 0;
+				}
+				.story-feature {
+					grid-column: span 6;
+					padding: 0 1rem 1.25rem;
+					margin-bottom: 1.25rem;
+					border-bottom: 1px solid var(--rule-light);
+				}
+				.story-feature:nth-child(n) { border-left: none; padding-left: 0; padding-right: 1rem }
+				.story-feature:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+				.story-feature:last-child:nth-child(odd) { grid-column: span 12; padding-right: 0; border-bottom: none; margin-bottom: 0 }
+
+				.story-standard {
+					grid-column: span 6;
+				}
+				.story-standard:nth-child(n) { border-left: none; border-bottom: 1px solid var(--rule-light); margin-bottom: 1.35rem; padding: 0 1rem 1.35rem 0 }
+				.story-standard:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+				.story-standard:nth-last-child(-n+2) { border-bottom: none; margin-bottom: 0 }
+
+				.briefs-panel {
+					grid-column: span 12;
+					padding-right: 0;
+					margin-bottom: 1.5rem;
+				}
+				.briefs-grid {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
+				.sidebar-panel {
+					grid-column: span 12;
+					border-left: none;
+					padding-left: 0;
+				}
+			}
+
+			/* Mobile (single-column reading flow) */
+			@media (max-width: 639px) {
+				.page { padding: 1rem 0.9rem 2.25rem }
+				.mastspan { justify-content: space-between }
+				.edition-date-full { display: none }
+				.edition-date-short { display: inline }
+				.edition-label { display: none }
+				.cal-popover { right: 0; width: min(268px, calc(100vw - 1.8rem)) }
+				.lead-body.has-image { grid-template-columns: 1fr }
+				.story-feature, .story-standard {
+					grid-column: span 12;
+				}
+				.story-feature:nth-child(n), .story-standard:nth-child(n) {
+					border-left: none;
+					border-bottom: 1px solid var(--rule-light);
+					margin-bottom: 1.25rem;
+					padding: 0 0 1.25rem;
+				}
+				.story-feature:last-child, .story-standard:last-child {
+					border-bottom: none;
+					margin-bottom: 0;
+				}
+				.briefs-grid { grid-template-columns: 1fr }
+			}
 		meta(property='og:title' content='Paper HN')
 		meta(property='og:description' content="Hacker News front page in the style of a print newspaper")
-		meta(property='og:image' content='https://www.wolfgangfaust.com/project/paper-hn/screenshot.png')
 		meta(name='twitter:card' content='summary_large_image')
 		meta(name='twitter:title' content='Paper HN')
 		meta(name='twitter:description' content="Hacker News front page in the style of a print newspaper")
-		meta(name='twitter:image' content='https://www.wolfgangfaust.com/project/paper-hn/screenshot.png')
 	body
-		header
-			h1: a(href='https://news.ycombinator.com') Hacker News
-			.mastspan
-				span No. #{Math.max(...stories.map(s => s.id))}
-				span #{date} UTC
-		.noscript This looks much nicer if you enable JavaScript.
-		main
-			- let imgcnt = 0
-			for story, idx in stories
-				section.grid-item
-					- if (story.image) imgcnt++
-					if story.image
-						img(src=story.image)
-					h2: a(href=story.url)=story.title
-					p
-						code=story.domain
-						!=' &mdash; '
-						=story.paragraph
-						=' '
-						strong.keyword
-							a(href='https://news.ycombinator.com/item?id='+story.id)=story.keyword
-							| ,&nbsp;#{idx+1}
-			for job in jobs
-				section.grid-item.job
-					p
-						a(href=job.url) #[strong=job.title1] #{job.title2}
-						=' '
-						code=job.domain
-			footer.grid-item.imprint
-				p.
-					A project of #[a(href='https://www.wolfgangfaust.com') Wolfgang Faust].&ensp;
-					Open source on GitHub as #[a(href='https://github.com/wolfgang42/paper-hn') wolfgang42/paper-hn].&ensp;
-					Data from #[a(href='https://news.ycombinator.com') Hacker News].&ensp;
-					Inspired by #[a(href='https://unim.press') The Unim.press].
-			.grid-sizer
+		.page
+			header.masthead
+				h1.masthead-title: a(href='https://news.ycombinator.com') Hacker News
+				if editionDate
+					.mastspan
+						.mast-meta
+							if issueNumber
+								span.issue-number No. #{issueNumber}
+							span.edition-label Daily Edition
+						nav.edition-nav(aria-label='Edition archive')
+							if prevEdition
+								a#nav-prev.nav-link(href=`${resolvedBase}/editions/${prevEdition}.html` title=`Previous edition (${prevEdition})`) ← #{fmtShortKey(prevEdition)}
+							else
+								a#nav-prev.nav-link.is-disabled(href='#' aria-disabled='true' tabindex='-1') ← Prev
+							button#cal-trigger.cal-trigger(type='button' aria-expanded='false' aria-controls='cal-popover' aria-haspopup='dialog')
+								time(datetime=editionDate.toISOString())
+									span.edition-date-full=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', dateStyle: 'full'})
+									span.edition-date-short=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'})
+								span.cal-caret(aria-hidden='true') ▾
+							if nextEdition
+								a#nav-next.nav-link(href=`${resolvedBase}/editions/${nextEdition}.html` title=`Next edition (${nextEdition})`) #{fmtShortKey(nextEdition)} →
+							else
+								a#nav-next.nav-link.is-disabled(href='#' aria-disabled='true' tabindex='-1') Next →
+							if !isLatest
+								a#nav-latest.nav-link.latest-pill(href=`${resolvedBase}/index.html`) Latest
+							#cal-popover.cal-popover(role='dialog' aria-label='Browse editions by date' hidden)
+								.cal-header
+									button#cal-prev-month.cal-step(type='button' aria-label='Previous month') ◀
+									span#cal-month-label.cal-month-label
+									button#cal-next-month.cal-step(type='button' aria-label='Next month') ▶
+								#cal-grid.cal-grid
+								.cal-footer
+									span#cal-count
+									a#cal-latest-link(href=`${resolvedBase}/index.html`) Latest edition
+
+			main.broadsheet
+				if bannerStories.length
+					section.band.band-banner(aria-label='Front page lead stories')
+						- const lead = bannerStories[0]
+						article.story.story-lead
+							h2.story-title
+								a.story-link(href=lead.url)=lead.title
+							.lead-body(class=lead.image ? 'has-image' : '')
+								.lead-copy
+									p.story-meta
+										if lead.domain
+											span.story-source=lead.domain
+											span(aria-hidden='true') ·
+										a.discussion(href='https://news.ycombinator.com/item?id='+lead.id aria-label=fmtDiscussion(lead)+' for '+lead.title)=fmtDiscussion(lead)
+									if lead.deck
+										p.lead-deck=lead.deck
+									if lead.leadParagraphs && lead.leadParagraphs.length
+										for para in lead.leadParagraphs
+											p.story-excerpt=para
+									else if lead.paragraph
+										p.story-excerpt=lead.paragraph
+								if lead.image
+									a.story-media(href=lead.url tabindex='-1' aria-hidden='true')
+										img(src=lead.image alt='' loading='eager' fetchpriority='high' onerror="this.closest('.lead-body')?.classList.remove('has-image'); this.closest('.story-media')?.remove();")
+						if bannerStories[1]
+							- const colead = bannerStories[1]
+							article.story.story-colead.story-card
+								if colead.image
+									a.story-media(href=colead.url tabindex='-1' aria-hidden='true')
+										img(src=colead.image alt='' loading='eager' onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();")
+								h2.story-title
+									a.story-link(href=colead.url)=colead.title
+								p.story-meta
+									if colead.domain
+										span.story-source=colead.domain
+										span(aria-hidden='true') ·
+									a.discussion(href='https://news.ycombinator.com/item?id='+colead.id aria-label=fmtDiscussion(colead)+' for '+colead.title)=fmtDiscussion(colead)
+								if colead.paragraph
+									p.story-excerpt=colead.paragraph
+
+				if featureStories.length
+					section.band.band-features(aria-label='Featured stories')
+						for story in featureStories
+							article.story.story-feature.story-card(class=!story.image ? 'is-text-only' : '')
+								if story.image
+									a.story-media(href=story.url tabindex='-1' aria-hidden='true')
+										img(src=story.image alt='' loading='lazy' onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();")
+								h2.story-title
+									a.story-link(href=story.url)=story.title
+								p.story-meta
+									if story.domain
+										span.story-source=story.domain
+										span(aria-hidden='true') ·
+									a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+								if story.paragraph
+									p.story-excerpt=story.paragraph
+
+				if standardSlots.length
+					section.band.band-standard(aria-label='Front page stories')
+						for slot in standardSlots
+							if slot.type === 'stack' && slot.stories.length > 1
+								.story-standard.story-stack
+									for story in slot.stories
+										article.story.story-stacked
+											h2.story-title
+												a.story-link(href=story.url)=story.title
+											p.story-meta
+												if story.domain
+													span.story-source=story.domain
+													span(aria-hidden='true') ·
+												a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+											if story.paragraph
+												p.story-excerpt=story.paragraph
+							else
+								- const story = slot.stories[0]
+								article.story.story-standard.story-card
+									if story.image
+										a.story-media(href=story.url tabindex='-1' aria-hidden='true')
+											img(src=story.image alt='' loading='lazy' onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();")
+									h2.story-title
+										a.story-link(href=story.url)=story.title
+									p.story-meta
+										if story.domain
+											span.story-source=story.domain
+											span(aria-hidden='true') ·
+										a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+									if story.paragraph
+										p.story-excerpt=story.paragraph
+
+				section.band.band-footer-tier(aria-label='News in brief and classifieds')
+					if briefStories.length
+						.briefs-panel
+							h3.kicker News in Brief
+							.briefs-grid
+								for story in briefStories
+									article.story.brief-item
+										h2.story-title
+											a.story-link(href=story.url)=story.title
+										p.story-meta
+											if story.domain
+												span.story-source=story.domain
+												span(aria-hidden='true') ·
+											a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+					aside.sidebar-panel(style=!briefStories.length ? 'grid-column: span 12; border-left: none; padding-left: 0;' : undefined)
+						if jobs.length
+							.classifieds-box
+								h3.kicker Classifieds
+								for job in jobs
+									section.job
+										p
+											a(href=job.url) #[strong=job.title1] #{job.title2}
+											=' '
+											code=job.domain
+						footer.imprint
+							p.
+								Based on #[a(href='https://github.com/wolfgang42/paper-hn') paper-hn] by #[a(href='https://www.wolfgangfaust.com') Wolfgang Faust].&ensp;
+								Data from #[a(href='https://news.ycombinator.com') Hacker News].&ensp;
+								Inspired by #[a(href='https://unim.press') The Unim.press].
+
 		script.
-			var main = document.querySelector('main')
-			document.querySelector('.noscript').remove()
-			main.style.display = 'none'
-			var progress = document.createElement('progress')
-			progress.innerText = 'Loading...'
-			document.body.append(progress)
-		script(src="https://unpkg.com/imagesloaded@4/imagesloaded.pkgd.min.js")
-		script(src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js")
-		script.
-			if (!window.imagesLoaded || !window.Masonry) {
-				// Libraries failed to load somehow
-				main.style.display = 'block'
-				progress.remove()
-			}
-			imagesLoaded(main, function() {
-				main.style.display = 'block'
-				var msnry = new Masonry(main, {
-					itemSelector: '.grid-item',
-					columnWidth: '.grid-sizer',
-					fitWidth: true,
-					gutter: 0,
-					transitionDuration: 0,
-				})
-				// Retrigger masonry after window resize
-				// I don't quite understand why this is necessary---masonry should be doing this already,
-				// and also it doesn't seem to work unless I introduce a considerable delay---but
-				// since this works I'm not going to spend any more time messing with it.
-				var rsevent = null
-				window.addEventListener('resize', function(event){
-					if (!rsevent) {
-						rsevent = window.setTimeout(function() {
-							msnry.layout()
-							console.log('resize')
-							rsevent = null
-						}, 200)
-					}
-				})
-				progress.remove()
-			})
-		// Matomo
-		script(type="text/javascript").
-			var _paq = window._paq || [];
-			/* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-			_paq.push(['trackPageView']);
-			_paq.push(['enableLinkTracking']);
 			(function() {
-				var u="//analytics.linestarve.com/";
-				_paq.push(['setTrackerUrl', u+'matomo.php']);
-				_paq.push(['setSiteId', '10']);
-				var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-				g.type='text/javascript'; g.async=true; g.defer=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+				// Automatically switch cards with portrait/square images to a side-by-side digest + image layout
+				function classifyCardImage(img) {
+					if (!img || !img.naturalWidth || !img.naturalHeight) return;
+					const card = img.closest('.story-card');
+					if (!card) return;
+					const isPortrait = img.naturalHeight > img.naturalWidth * 0.92;
+					card.classList.toggle('is-portrait', isPortrait);
+				}
+				const cards = document.querySelectorAll('.story-card .story-media img');
+				cards.forEach((img) => {
+					if (img.complete) classifyCardImage(img);
+					else img.addEventListener('load', () => classifyCardImage(img), { once: true });
+				});
 			})();
-		noscript: p: img(src="//analytics.linestarve.com/matomo.php?idsite=10&amp;rec=1" style="border:0;" alt="")
+
+			window.__PAPER_HN__ = !{JSON.stringify({ current: editionKey || null, basePath: resolvedBase, editions: allEditions }).replace(/</g, '\\u003c')};
+			(function() {
+				const state = window.__PAPER_HN__;
+				if (!state || !state.current) return;
+
+				const trigger = document.getElementById('cal-trigger');
+				const popover = document.getElementById('cal-popover');
+				const grid = document.getElementById('cal-grid');
+				const monthLabel = document.getElementById('cal-month-label');
+				const prevMonthBtn = document.getElementById('cal-prev-month');
+				const nextMonthBtn = document.getElementById('cal-next-month');
+				const countEl = document.getElementById('cal-count');
+				const latestFooterLink = document.getElementById('cal-latest-link');
+				const prevLink = document.getElementById('nav-prev');
+				const nextLink = document.getElementById('nav-next');
+
+				let editionList = Array.isArray(state.editions) ? [...new Set(state.editions)].sort() : [state.current];
+				let editionSet = new Set(editionList);
+
+				const [curY, curM] = state.current.split('-').map(Number);
+				let viewYear = curY;
+				let viewMonth = curM - 1; // 0-indexed
+
+				const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+				const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+				const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+				function editionUrl(key) {
+					return `${state.basePath}/editions/${key}.html`;
+				}
+				function shortLabel(key) {
+					const parts = key.split('-').map(Number);
+					return `${SHORT_MONTHS[parts[1] - 1]} ${parts[2]}`;
+				}
+
+				function syncPrevNext() {
+					const idx = editionList.indexOf(state.current);
+					const prev = idx > 0 ? editionList[idx - 1] : null;
+					const next = idx >= 0 && idx < editionList.length - 1 ? editionList[idx + 1] : null;
+					const latest = editionList[editionList.length - 1];
+
+					if (prevLink) {
+						if (prev) {
+							prevLink.href = editionUrl(prev);
+							prevLink.textContent = `← ${shortLabel(prev)}`;
+							prevLink.title = `Previous edition (${prev})`;
+							prevLink.classList.remove('is-disabled');
+							prevLink.removeAttribute('aria-disabled');
+							prevLink.removeAttribute('tabindex');
+						} else {
+							prevLink.href = '#';
+							prevLink.textContent = '← Prev';
+							prevLink.classList.add('is-disabled');
+							prevLink.setAttribute('aria-disabled', 'true');
+							prevLink.setAttribute('tabindex', '-1');
+						}
+					}
+					if (nextLink) {
+						if (next) {
+							nextLink.href = editionUrl(next);
+							nextLink.textContent = `${shortLabel(next)} →`;
+							nextLink.title = `Next edition (${next})`;
+							nextLink.classList.remove('is-disabled');
+							nextLink.removeAttribute('aria-disabled');
+							nextLink.removeAttribute('tabindex');
+						} else {
+							nextLink.href = '#';
+							nextLink.textContent = 'Next →';
+							nextLink.classList.add('is-disabled');
+							nextLink.setAttribute('aria-disabled', 'true');
+							nextLink.setAttribute('tabindex', '-1');
+						}
+					}
+
+					const existingLatest = document.getElementById('nav-latest');
+					if (latest && latest !== state.current) {
+						if (!existingLatest && nextLink && nextLink.parentNode) {
+							const a = document.createElement('a');
+							a.id = 'nav-latest';
+							a.className = 'nav-link latest-pill';
+							a.href = `${state.basePath}/index.html`;
+							a.textContent = 'Latest';
+							nextLink.parentNode.insertBefore(a, nextLink.nextSibling);
+						}
+						if (latestFooterLink) latestFooterLink.hidden = false;
+					} else {
+						if (existingLatest) existingLatest.remove();
+						if (latestFooterLink) latestFooterLink.hidden = true;
+					}
+				}
+
+				function renderCalendar() {
+					monthLabel.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+					grid.innerHTML = '';
+
+					for (const d of DOW) {
+						const el = document.createElement('div');
+						el.className = 'cal-dow';
+						el.textContent = d;
+						grid.appendChild(el);
+					}
+
+					const firstDow = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+					const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+					for (let i = 0; i < firstDow; i++) {
+						const empty = document.createElement('span');
+						empty.className = 'cal-day';
+						grid.appendChild(empty);
+					}
+
+					const ym = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+					for (let day = 1; day <= daysInMonth; day++) {
+						const key = `${ym}-${String(day).padStart(2, '0')}`;
+						if (key === state.current) {
+							const span = document.createElement('span');
+							span.className = 'cal-day is-current';
+							span.textContent = String(day);
+							span.setAttribute('aria-current', 'date');
+							grid.appendChild(span);
+						} else if (editionSet.has(key)) {
+							const link = document.createElement('a');
+							link.className = 'cal-day is-available';
+							link.href = editionUrl(key);
+							link.textContent = String(day);
+							link.title = `Open edition ${key}`;
+							grid.appendChild(link);
+						} else {
+							const span = document.createElement('span');
+							span.className = 'cal-day';
+							span.textContent = String(day);
+							grid.appendChild(span);
+						}
+					}
+
+					const firstKey = editionList[0] || state.current;
+					const lastKey = editionList[editionList.length - 1] || state.current;
+					const [minY, minM] = firstKey.split('-').map(Number);
+					const [maxY, maxM] = lastKey.split('-').map(Number);
+					prevMonthBtn.disabled = viewYear < minY || (viewYear === minY && viewMonth <= minM - 1);
+					nextMonthBtn.disabled = viewYear > maxY || (viewYear === maxY && viewMonth >= maxM - 1);
+
+					countEl.textContent = `${editionList.length} ${editionList.length === 1 ? 'edition' : 'editions'}`;
+				}
+
+				function setOpen(open) {
+					popover.hidden = !open;
+					trigger.setAttribute('aria-expanded', String(open));
+					if (open) renderCalendar();
+				}
+
+				trigger.addEventListener('click', (e) => {
+					e.stopPropagation();
+					setOpen(popover.hidden);
+				});
+				prevMonthBtn.addEventListener('click', () => {
+					viewMonth -= 1;
+					if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+					renderCalendar();
+				});
+				nextMonthBtn.addEventListener('click', () => {
+					viewMonth += 1;
+					if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+					renderCalendar();
+				});
+				document.addEventListener('click', (e) => {
+					if (!popover.hidden && !popover.contains(e.target) && !trigger.contains(e.target)) {
+						setOpen(false);
+					}
+				});
+				document.addEventListener('keydown', (e) => {
+					if (e.key === 'Escape' && !popover.hidden) {
+						setOpen(false);
+						trigger.focus();
+						return;
+					}
+					if (e.metaKey || e.ctrlKey || e.altKey) return;
+					if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+					if (e.key === '[' && prevLink && !prevLink.classList.contains('is-disabled')) {
+						window.location.href = prevLink.href;
+					} else if (e.key === ']' && nextLink && !nextLink.classList.contains('is-disabled')) {
+						window.location.href = nextLink.href;
+					}
+				});
+
+				syncPrevNext();
+
+				if (window.location.protocol !== 'file:') {
+					fetch(`${state.basePath}/editions.json`, { cache: 'no-cache' })
+						.then((r) => (r.ok ? r.json() : null))
+						.then((data) => {
+							const list = Array.isArray(data) ? data : data?.editions;
+							if (!Array.isArray(list) || !list.length) return;
+							editionList = [...new Set([...editionList, ...list])].sort();
+							editionSet = new Set(editionList);
+							syncPrevNext();
+							if (!popover.hidden) renderCalendar();
+						})
+						.catch(() => {});
+				}
+			})();
