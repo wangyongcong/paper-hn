@@ -1,0 +1,870 @@
+<!DOCTYPE html><html lang="en"><head><title>Paper HN — 2026-12-03</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root {
+	--paper: #faf8f4;
+	--paper-raised: #ffffff;
+	--paper-tint: #efebe1;
+	--ink: #171614;
+	--ink-muted: #58524a;
+	--rule: #1c1a17;
+	--rule-light: #d5cfc4;
+	--font-serif: Georgia, "Times New Roman", Times, serif;
+	--font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+html { background: var(--paper); color: var(--ink) }
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-serif);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+a:link, a:visited { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline }
+
+.page {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 1.5rem 1.75rem 3.5rem;
+}
+
+/* Masthead */
+.masthead {
+	margin-bottom: 1.5rem;
+}
+.masthead-title {
+	font-size: clamp(2.4rem, 5vw, 3.75rem);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-align: center;
+	margin: 0 0 0.75rem;
+}
+.mastspan {
+	position: relative;
+	border-top: 1px solid var(--rule);
+	border-bottom: 3px double var(--rule);
+	padding: 0.45rem 0.25rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.35;
+}
+.mast-meta {
+	display: flex;
+	align-items: baseline;
+	gap: 0.6rem;
+	font-family: var(--font-sans);
+	font-variant-numeric: lining-nums tabular-nums;
+	letter-spacing: 0.04em;
+}
+.issue-number {
+	font-weight: 600;
+	font-size: 0.84rem;
+	color: var(--ink);
+}
+.edition-label {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+/* Archive Calendar Navigation */
+.edition-nav {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+}
+.nav-link, .cal-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.28rem 0.6rem;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper-raised);
+	color: var(--ink);
+	font: inherit;
+	line-height: 1.2;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+.nav-link:hover, .cal-trigger:hover {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+	text-decoration: none;
+}
+.nav-link.is-disabled {
+	opacity: 0.38;
+	pointer-events: none;
+	background: transparent;
+}
+.cal-trigger {
+	font-family: "Times New Roman", Times, serif;
+	font-variant-numeric: lining-nums tabular-nums;
+	font-weight: 700;
+	font-size: 0.875rem;
+	border-color: var(--rule);
+}
+.cal-trigger:focus-visible, .nav-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.cal-caret {
+	font-family: var(--font-sans);
+	font-size: 0.7rem;
+	opacity: 0.75;
+}
+.edition-date-short { display: none }
+.latest-pill {
+	background: var(--ink);
+	color: var(--paper);
+	border-color: var(--ink);
+	font-weight: 600;
+}
+.latest-pill:hover {
+	background: #33302b;
+	color: var(--paper);
+}
+
+.cal-popover {
+	position: absolute;
+	top: calc(100% + 0.45rem);
+	right: 0;
+	z-index: 40;
+	width: 268px;
+	background: var(--paper-raised);
+	border: 1.5px solid var(--rule);
+	box-shadow: 0 10px 28px rgba(23, 22, 20, 0.14);
+	padding: 0.75rem;
+	font-family: var(--font-sans);
+}
+.cal-popover[hidden] { display: none }
+.cal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: 0.55rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.cal-month-label {
+	font-family: var(--font-serif);
+	font-weight: 700;
+	font-size: 0.95rem;
+	letter-spacing: 0.01em;
+}
+.cal-step {
+	width: 28px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper);
+	color: var(--ink);
+	cursor: pointer;
+	font-size: 0.75rem;
+}
+.cal-step:hover:not(:disabled) {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+}
+.cal-step:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.cal-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 3px;
+	text-align: center;
+}
+.cal-dow {
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--ink-muted);
+	padding-bottom: 0.25rem;
+}
+.cal-day {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	font-size: 0.78rem;
+	border-radius: 3px;
+	color: var(--ink-muted);
+	opacity: 0.38;
+	font-variant-numeric: tabular-nums;
+}
+.cal-day.is-available {
+	opacity: 1;
+	color: var(--ink);
+	background: var(--paper-tint);
+	font-weight: 600;
+	border: 1px solid transparent;
+}
+.cal-day.is-available:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.cal-day.is-current {
+	opacity: 1;
+	background: var(--ink);
+	color: var(--paper);
+	font-weight: 700;
+}
+.cal-footer {
+	margin-top: 0.6rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--rule-light);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 0.72rem;
+	color: var(--ink-muted);
+}
+.cal-footer a {
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Broadsheet 12-Track Grid */
+.broadsheet {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+.band {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	border-bottom: 1px solid var(--rule-light);
+}
+.band-banner {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-features {
+	border-bottom: 2px solid var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-standard {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 0.25rem;
+	margin-bottom: 1.5rem;
+}
+.band-footer-tier {
+	border-bottom: none;
+}
+
+/* Shared Story Typography */
+.story {
+	min-width: 0;
+}
+.story-title {
+	margin: 0 0 0.45rem;
+	line-height: 1.18;
+	text-wrap: balance;
+}
+.story-link {
+	display: block;
+	overflow-wrap: anywhere;
+}
+.story-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+	text-decoration: underline;
+}
+.story-media {
+	display: block;
+	margin-bottom: 0.65rem;
+	overflow: hidden;
+}
+.story-media img {
+	display: block;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	margin: 0 auto;
+	transition: filter 180ms ease;
+}
+.story-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.45rem;
+	margin: 0 0 0.55rem;
+	font: 0.8125rem/1.35 var(--font-sans);
+	color: var(--ink-muted);
+}
+.story-meta .discussion {
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+	text-decoration-thickness: 0.07em;
+}
+.story-excerpt {
+	margin: 0;
+	font-size: 0.96rem;
+	line-height: 1.55;
+	text-align: left;
+	text-wrap: pretty;
+	overflow-wrap: break-word;
+}
+
+/* Tier 1: Banner (8/12 + 4/12) */
+.story-lead {
+	grid-column: span 8;
+	padding-right: 1.5rem;
+}
+.story-lead .story-title {
+	font-size: clamp(1.85rem, 2.7vw, 2.55rem);
+	line-height: 1.1;
+	margin-bottom: 0.75rem;
+}
+.lead-body.has-image {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	gap: 1.25rem;
+	align-items: start;
+}
+.story-lead .story-media {
+	margin-bottom: 0;
+}
+.story-lead .story-media img {
+	max-height: 300px;
+	filter: none;
+}
+.story-lead .story-excerpt {
+	font-size: 1rem;
+	line-height: 1.56;
+}
+.story-lead .story-excerpt + .story-excerpt {
+	margin-top: 0.65rem;
+}
+.lead-deck {
+	margin: 0 0 0.65rem;
+	font-size: 1.08rem;
+	line-height: 1.42;
+	font-style: italic;
+	color: var(--ink-muted);
+	text-align: left;
+}
+
+.story-colead {
+	grid-column: span 4;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+}
+.story-colead .story-title {
+	font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+}
+.story-colead .story-media img {
+	max-height: 175px;
+	filter: none;
+}
+
+/* Adaptive card layout: landscape stacks media on top; portrait puts title on row 1, meta on row 2, digest + image side-by-side on row 3 */
+.story-card {
+	display: flex;
+	flex-direction: column;
+}
+.story-card.is-portrait {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	grid-template-rows: auto auto 1fr;
+	grid-template-areas:
+		"title title"
+		"meta meta"
+		"excerpt media";
+	column-gap: 0.95rem;
+	row-gap: 0;
+	align-items: start;
+	align-content: start;
+}
+.story-card.is-portrait .story-title {
+	grid-area: title;
+	margin-bottom: 0.35rem;
+}
+.story-card.is-portrait .story-meta {
+	grid-area: meta;
+	margin-bottom: 0.65rem;
+}
+.story-card.is-portrait .story-excerpt {
+	grid-area: excerpt;
+	min-width: 0;
+}
+.story-card.is-portrait .story-media {
+	grid-area: media;
+	margin-bottom: 0;
+}
+.story-card.is-portrait .story-media img {
+	max-height: 245px;
+	margin: 0 0 0 auto;
+}
+.story-standard.story-card.is-portrait {
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+	column-gap: 0.75rem;
+}
+.story-standard.story-card.is-portrait .story-media img {
+	max-height: 205px;
+}
+
+/* Tier 2: Secondary Features (3 x 4/12) */
+.story-feature {
+	grid-column: span 4;
+	padding: 0 1.25rem;
+}
+.story-feature:nth-child(3n+1) { padding-left: 0 }
+.story-feature:nth-child(3n) { padding-right: 0 }
+.story-feature:not(:nth-child(3n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-feature .story-title {
+	font-size: 1.28rem;
+}
+.story-feature .story-media img {
+	max-height: 175px;
+	filter: grayscale(100%);
+}
+.story-feature:hover .story-media img,
+.story-feature .story-link:focus-visible .story-media img {
+	filter: none;
+}
+
+/* Tier 3: Standard Grid (4 x 3/12 per row, with stacked text-only columns) */
+.story-standard {
+	grid-column: span 3;
+	padding: 0 1.1rem 1.35rem;
+	margin-bottom: 1.35rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.story-standard:nth-child(4n+1) { padding-left: 0 }
+.story-standard:nth-child(4n) { padding-right: 0 }
+.story-standard:not(:nth-child(4n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-standard:nth-last-child(-n+4) {
+	border-bottom: none;
+	margin-bottom: 0;
+	padding-bottom: 1.25rem;
+}
+.story-standard .story-title {
+	font-size: 1.08rem;
+	line-height: 1.24;
+}
+.story-standard .story-media img {
+	max-height: 140px;
+	filter: grayscale(100%);
+}
+.story-standard:hover .story-media img,
+.story-standard .story-link:focus-visible .story-media img {
+	filter: none;
+}
+.story-standard .story-excerpt {
+	font-size: 0.91rem;
+	line-height: 1.48;
+}
+.story-stack {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: 1rem;
+}
+.story-stacked {
+	padding-top: 1rem;
+	border-top: 1px solid var(--rule-light);
+}
+.story-stacked:first-child {
+	padding-top: 0;
+	border-top: none;
+}
+.story-stacked .story-title {
+	font-size: 1.06rem;
+	line-height: 1.24;
+}
+.story-feature.is-text-only .story-title {
+	font-size: 1.42rem;
+}
+
+/* Tier 4: News in Brief (9/12) + Classifieds & Imprint (3/12) */
+.kicker {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	margin: 0 0 0.85rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--rule);
+}
+.briefs-panel {
+	grid-column: span 9;
+	padding-right: 1.5rem;
+}
+.briefs-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem 1.4rem;
+}
+.brief-item {
+	padding-bottom: 0.8rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.brief-item .story-title {
+	font-size: 0.98rem;
+	line-height: 1.28;
+	margin-bottom: 0.28rem;
+}
+.brief-item .story-meta {
+	margin-bottom: 0;
+	font-size: 0.76rem;
+}
+
+.sidebar-panel {
+	grid-column: span 3;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+.classifieds-box {
+	border: 1px solid var(--rule);
+	padding: 0.9rem;
+	background: var(--paper-raised);
+}
+.classifieds-box .kicker {
+	text-align: center;
+	margin-bottom: 0.75rem;
+}
+.job {
+	padding: 0.65rem 0;
+	border-bottom: 1px solid var(--rule-light);
+	font-size: 0.88rem;
+	line-height: 1.42;
+}
+.job:first-of-type { padding-top: 0 }
+.job:last-of-type { border-bottom: none; padding-bottom: 0 }
+.job p { margin: 0 }
+.job code {
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	color: var(--ink-muted);
+}
+.imprint {
+	border: 1px solid var(--rule);
+	padding: 0.85rem;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	color: var(--ink-muted);
+}
+.imprint p { margin: 0 }
+.imprint a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px }
+
+/* Tablet (2-column broadsheet) */
+@media (max-width: 1023px) {
+	.page { padding: 1.25rem 1.25rem 2.75rem }
+	.story-lead {
+		grid-column: span 12;
+		padding-right: 0;
+		padding-bottom: 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-colead {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+	.story-feature {
+		grid-column: span 6;
+		padding: 0 1rem 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-feature:nth-child(n) { border-left: none; padding-left: 0; padding-right: 1rem }
+	.story-feature:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-feature:last-child:nth-child(odd) { grid-column: span 12; padding-right: 0; border-bottom: none; margin-bottom: 0 }
+
+	.story-standard {
+		grid-column: span 6;
+	}
+	.story-standard:nth-child(n) { border-left: none; border-bottom: 1px solid var(--rule-light); margin-bottom: 1.35rem; padding: 0 1rem 1.35rem 0 }
+	.story-standard:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-standard:nth-last-child(-n+2) { border-bottom: none; margin-bottom: 0 }
+
+	.briefs-panel {
+		grid-column: span 12;
+		padding-right: 0;
+		margin-bottom: 1.5rem;
+	}
+	.briefs-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.sidebar-panel {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+}
+
+/* Mobile (single-column reading flow) */
+@media (max-width: 639px) {
+	.page { padding: 1rem 0.9rem 2.25rem }
+	.mastspan { justify-content: space-between }
+	.edition-date-full { display: none }
+	.edition-date-short { display: inline }
+	.edition-label { display: none }
+	.cal-popover { right: 0; width: min(268px, calc(100vw - 1.8rem)) }
+	.lead-body.has-image { grid-template-columns: 1fr }
+	.story-feature, .story-standard {
+		grid-column: span 12;
+	}
+	.story-feature:nth-child(n), .story-standard:nth-child(n) {
+		border-left: none;
+		border-bottom: 1px solid var(--rule-light);
+		margin-bottom: 1.25rem;
+		padding: 0 0 1.25rem;
+	}
+	.story-feature:last-child, .story-standard:last-child {
+		border-bottom: none;
+		margin-bottom: 0;
+	}
+	.briefs-grid { grid-template-columns: 1fr }
+}</style><meta property="og:title" content="Paper HN"><meta property="og:description" content="Hacker News front page in the style of a print newspaper"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Paper HN"><meta name="twitter:description" content="Hacker News front page in the style of a print newspaper"></head><body><div class="page"><header class="masthead"><h1 class="masthead-title"><a href="https://news.ycombinator.com">Hacker News</a></h1><div class="mastspan"><div class="mast-meta"><span class="issue-number">No. 50751083</span><span class="edition-label">Daily Edition</span></div><nav class="edition-nav" aria-label="Edition archive"><a class="nav-link is-disabled" id="nav-prev" href="#" aria-disabled="true" tabindex="-1">← Prev</a><button class="cal-trigger" id="cal-trigger" type="button" aria-expanded="false" aria-controls="cal-popover" aria-haspopup="dialog"><time datetime="2026-12-03T12:00:00.000Z"><span class="edition-date-full">Thursday, December 3, 2026</span><span class="edition-date-short">Thu, Dec 3</span></time><span class="cal-caret" aria-hidden="true">▾</span></button><a class="nav-link is-disabled" id="nav-next" href="#" aria-disabled="true" tabindex="-1">Next →</a><div class="cal-popover" id="cal-popover" role="dialog" aria-label="Browse editions by date" hidden><div class="cal-header"><button class="cal-step" id="cal-prev-month" type="button" aria-label="Previous month">◀</button><span class="cal-month-label" id="cal-month-label"></span><button class="cal-step" id="cal-next-month" type="button" aria-label="Next month">▶</button></div><div class="cal-grid" id="cal-grid"></div><div class="cal-footer"><span id="cal-count"></span><a id="cal-latest-link" href="../index.html">Latest edition</a></div></div></nav></div></header><main class="broadsheet"><section class="band band-banner" aria-label="Front page lead stories"><article class="story story-lead"><h2 class="story-title"><a class="story-link" href="https://openeurollm.eu/blog/prelude-announcement">Prelude 9B open European model</a></h2><div class="lead-body has-image"><div class="lead-copy"><p class="story-meta"><span class="story-source">openeurollm.eu</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50749376" aria-label="68 comments for Prelude 9B open European model">68 comments</a></p><p class="lead-deck">We're proud to announce Prelude 9B, the first official model from the OpenEuroLLM consortium.</p><p class="story-excerpt">We're proud to announce Prelude 9B, the first official model from the OpenEuroLLM consortium: a dense, text-only base model and the opening note of a new model family.</p></div><a class="story-media" href="https://openeurollm.eu/blog/prelude-announcement" tabindex="-1" aria-hidden="true"><img src="https://openeurollm.eu/opengraph-image.jpg" alt="" loading="eager" fetchpriority="high" onerror="this.closest('.lead-body')?.classList.remove('has-image'); this.closest('.story-media')?.remove();"></a></div></article><article class="story story-colead story-card"><a class="story-media" href="https://sebastianraschka.com/blog/2026/how-far-behind-are-open-weight-models.html" tabindex="-1" aria-hidden="true"><img src="https://sebastianraschka.com/images/blog/2026/how-far-behind-are-open-weight-models/open-weight-model-lag.webp" alt="" loading="eager" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://sebastianraschka.com/blog/2026/how-far-behind-are-open-weight-models.html">How Far Behind Are Open-Weight Models?</a></h2><p class="story-meta"><span class="story-source">sebastianraschka.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50748168" aria-label="232 comments for How Far Behind Are Open-Weight Models?">232 comments</a></p><p class="story-excerpt">A comparison of open-weight and proprietary LLMs from 2024 to 2026, measuring in days how long it took open-weight models to reach earlier frontier scores.</p></article></section><section class="band band-features" aria-label="Featured stories"><article class="story story-feature story-card"><a class="story-media" href="https://nixos.org/blog/announcements/2026/nixos-2611/" tabindex="-1" aria-hidden="true"><img src="https://nixos.org/blog/announcements/2026/nixos-2611/index.webp" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://nixos.org/blog/announcements/2026/nixos-2611/">NixOS 26.11 Released</a></h2><p class="story-meta"><span class="story-source">nixos.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50751083" aria-label="1 comment for NixOS 26.11 Released">1 comment</a></p><p class="story-excerpt">Nix is a tool that takes a unique approach to package management and system configuration. Learn how to make reproducible, declarative and reliable systems.</p></article><article class="story story-feature story-card"><a class="story-media" href="https://www.superlogical.com/updates/rex-available-to-everyone" tabindex="-1" aria-hidden="true"><img src="https://www.superlogical.com/updates/rex-available-to-everyone/og.webp" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.superlogical.com/updates/rex-available-to-everyone">Rex is now available to everyone</a></h2><p class="story-meta"><span class="story-source">superlogical.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50749139" aria-label="119 comments for Rex is now available to everyone">119 comments</a></p><p class="story-excerpt">We're opening Rex up to everyone and removing the waitlist. No invite or account needed.</p></article><article class="story story-feature story-card"><a class="story-media" href="https://tailscale.com/blog/pqc-key-exchange" tabindex="-1" aria-hidden="true"><img src="https://tailscale.com/api/og-image?id=4f245bf4-557c-4ebe-8571-b3d8be246abe" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://tailscale.com/blog/pqc-key-exchange">Post-quantum key exchange in Tailscale v1.106</a></h2><p class="story-meta"><span class="story-source">tailscale.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50750276" aria-label="17 comments for Post-quantum key exchange in Tailscale v1.106">17 comments</a></p><p class="story-excerpt">Tailscale 1.106 adds post-quantum key exchange to protect against “harvest now, decrypt later” attacks.</p></article></section><section class="band band-standard" aria-label="Front page stories"><article class="story story-standard story-card"><a class="story-media" href="https://github.com/pihedy/laravel-cobol" tabindex="-1" aria-hidden="true"><img src="https://opengraph.githubassets.com/aff4a694d1973b00e46e36d2399de0bbc7a2b23f14f3d8c42c8f9dff87d8b92b/pihedy/laravel-cobol" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://github.com/pihedy/laravel-cobol">Laravel for COBOL</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50748433" aria-label="95 comments for Laravel for COBOL">95 comments</a></p><p class="story-excerpt">Software development is changing. As AI agents become increasingly capable of writing and maintaining application code, the programming language itself is becoming less relevant.</p></article><article class="story story-standard story-card"><a class="story-media" href="https://github.com/MiniMax-AI/MiniMax-M4" tabindex="-1" aria-hidden="true"><img src="https://opengraph.githubassets.com/e1665ed8330e76ad655b1e5bae2987bffcafde183f4635e86f5bf0dee88d828a/MiniMax-AI/MiniMax-M4" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://github.com/MiniMax-AI/MiniMax-M4">Introducing MiniMax M4</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50747624" aria-label="91 comments for Introducing MiniMax M4">91 comments</a></p><p class="story-excerpt">We present MiniMax-M4, an open-weight, natively multimodal Mixture-of-Experts (MoE) model with 2.74T total parameters, 66B active parameters per token, and a 1M-token context window.</p></article><article class="story story-standard story-card"><a class="story-media" href="https://blog.cloudflare.com/project-quantum-leap/" tabindex="-1" aria-hidden="true"><img src="https://blog.cloudflare.com/_emdash/api/media/file/01M8XW4A9XHK978VWC1J7FZFR2.01M8XW4AMK5YM74353F3PXW3B8.png" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://blog.cloudflare.com/project-quantum-leap/">Cloudflare will be fully post-quantum in 2027</a></h2><p class="story-meta"><span class="story-source">cloudflare.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50744609" aria-label="340 comments for Cloudflare will be fully post-quantum in 2027">340 comments</a></p><p class="story-excerpt">Cloudflare spent almost a decade helping push the industry to post-quantum cryptography.</p></article><article class="story story-standard story-card"><a class="story-media" href="https://www.thedrive.com/news/man-hooks-up-his-1994-jeep-cherokee-to-chatgpt-and-the-results-are-astounding" tabindex="-1" aria-hidden="true"><img src="https://www.thedrive.com/wp-content/uploads/2026/12/jeep-chatgpt.jpg?w=1200" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.thedrive.com/news/man-hooks-up-his-1994-jeep-cherokee-to-chatgpt-and-the-results-are-astounding">Man Hooks Up His 1994 Jeep Cherokee to ChatGPT</a></h2><p class="story-meta"><span class="story-source">thedrive.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50736151" aria-label="33 comments for Man Hooks Up His 1994 Jeep Cherokee to ChatGPT">33 comments</a></p><p class="story-excerpt">&quot;Hey ChatGPT, I'm going for a drive. Can you start the Jeep, check my gas, wash the windshield, turn on the headlights, and roll down the windows?&quot;</p></article><article class="story story-standard story-card"><a class="story-media" href="https://www.daemonology.net/blog/2026-12-02-Launching-S3-Wormhole.html" tabindex="-1" aria-hidden="true"><img src="https://www.daemonology.net/blog/s3-wormhole.png" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.daemonology.net/blog/2026-12-02-Launching-S3-Wormhole.html">Launching S3 Wormhole</a></h2><p class="story-meta"><span class="story-source">daemonology.net</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50736311" aria-label="24 comments for Launching S3 Wormhole">24 comments</a></p><p class="story-excerpt">At AWS, resilience starts with the infrastructure. Every AWS Region is made up of multiple Availability Zones, and each Availability Zone consists of one or more discrete data centers with independent and…</p></article><article class="story story-standard story-card"><a class="story-media" href="https://www.nhm.ac.uk/discover/stellers-sea-cow-first-historical-extinction-of-marine-mammal-at-human-hands.html" tabindex="-1" aria-hidden="true"><img src="https://www.nhm.ac.uk/content/dam/nhm-www/discover/stellers-sea-cow/stellers-sea-cow-image-full-width.jpg" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.nhm.ac.uk/discover/stellers-sea-cow-first-historical-extinction-of-marine-mammal-at-human-hands.html">Steller's sea cow: First historical extinction of a marine mammal at human hands</a></h2><p class="story-meta"><span class="story-source">nhm.ac.uk</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50713045" aria-label="27 comments for Steller's sea cow: First historical extinction of a marine mammal at human hands">27 comments</a></p><p class="story-excerpt">Within just 27 years of being formally described, humans had completely eradicated a marine mammal unlike anything seen today.</p></article><div class="story-standard story-stack"><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://annekadet.substack.com/p/locavore">This Lady Is Hitting Every Shop in NYC (2024)</a></h2><p class="story-meta"><span class="story-source">substack.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50702816" aria-label="24 comments for This Lady Is Hitting Every Shop in NYC (2024)">24 comments</a></p></article><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://harmful.cat-v.org/software/">All software sucks (2007)</a></h2><p class="story-meta"><span class="story-source">cat-v.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50745164" aria-label="153 comments for All software sucks (2007)">153 comments</a></p><p class="story-excerpt">“And folks, let’s be honest. Sturgeon was an optimist. Way more than 90% of code is crap.” – Al viro</p></article></div><article class="story story-standard story-card"><a class="story-media" href="https://playground.archlang.uk/" tabindex="-1" aria-hidden="true"><img src="https://playground.archlang.uk/brand/archlang-og.png" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://playground.archlang.uk/">Show HN: ArchLang – floor plans as code, compiled to SVG/DXF/PDF</a></h2><p class="story-meta"><span class="story-source">archlang.uk</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50706368" aria-label="43 comments for Show HN: ArchLang – floor plans as code, compiled to SVG/DXF/PDF">43 comments</a></p><p class="story-excerpt">Live playground for ArchLang — a small language that compiles to professional SVG floor plans. CodeMirror 6 editor with syntax highlighting and inline lint.</p></article><article class="story story-standard story-card"><a class="story-media" href="https://blogs.remobjects.com/2026/12/02/a-vision-for-pascal-2030-at-ekon/" tabindex="-1" aria-hidden="true"><img src="https://blogs.remobjects.com/content/images/size/w1200/2026/12/a-vision-for-pascal-dave-video-banner-no-text-01.jpeg" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://blogs.remobjects.com/2026/12/02/a-vision-for-pascal-2030-at-ekon/">What Could Object Pascal Look Like in 2030?</a></h2><p class="story-meta"><span class="story-source">remobjects.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50745638" aria-label="18 comments for What Could Object Pascal Look Like in 2030?">18 comments</a></p><p class="story-excerpt">Transcript of one of the most important tech talks ever given for Pascal: What could the Pascal language look like in 2030?</p></article><article class="story story-standard story-card"><a class="story-media" href="https://github.com/giovantenne/nixorium" tabindex="-1" aria-hidden="true"><img src="https://opengraph.githubassets.com/11c2ebc5dfa71c2d1d71917e48d4a33035e113b12a1c8f9609c7e483abcdbb11/giovantenne/nixorium" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://github.com/giovantenne/nixorium">Show HN: Nixorium – NixOS fleet management, in daily use in my school's labs</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50746009" aria-label="34 comments for Show HN: Nixorium – NixOS fleet management, in daily use in my school's labs">34 comments</a></p><p class="story-excerpt">Manages a multi-PC NixOS lab, optimized for network installation (Netboot) with no internet access and a master PC acting as the local controller.</p></article><article class="story story-standard story-card"><a class="story-media" href="https://www.superlogical.com/rex" tabindex="-1" aria-hidden="true"><img src="https://www.superlogical.com/rex/og.jpg" alt="" loading="lazy" onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.superlogical.com/rex">Rex is now publicly available</a></h2><p class="story-meta"><span class="story-source">superlogical.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50749455" aria-label="3 comments for Rex is now publicly available">3 comments</a></p><p class="story-excerpt">A terminal that makes every machine feel local, built by the makers of Ghostty. Free, on Mac, iPhone and iPad, and Windows.</p></article><div class="story-standard story-stack"><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://www.science.org/content/blog-post/stop-it-just-stop-it">I wish we’d stop talking about how we’re going to cure cancer</a></h2><p class="story-meta"><span class="story-source">science.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50744748" aria-label="670 comments for I wish we’d stop talking about how we’re going to cure cancer">670 comments</a></p></article><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://news.ycombinator.com/item?id=50749041">Show HN: ArkType 3.0 – Set-theoretic precompiled TS validator</a></h2><p class="story-meta"><span class="story-source">news.ycombinator.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50749041" aria-label="0 comments for Show HN: ArkType 3.0 – Set-theoretic precompiled TS validator">0 comments</a></p><p class="story-excerpt">ibrary author here!</p></article></div></section><section class="band band-footer-tier" aria-label="News in brief and classifieds"><div class="briefs-panel"><h3 class="kicker">News in Brief</h3><div class="briefs-grid"><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://ruxytrace.com/research/thought-transfer/">Transferring Human Thoughts into Qwen</a></h2><p class="story-meta"><span class="story-source">ruxytrace.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50745210" aria-label="85 comments for Transferring Human Thoughts into Qwen">85 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://mistral.ai/news/mistral-crash-dynamics/">Mistral Crash Dynamics, aka Crashtral</a></h2><p class="story-meta"><span class="story-source">mistral.ai</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50745806" aria-label="1 comment for Mistral Crash Dynamics, aka Crashtral">1 comment</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.grilled.media/feed-a-bee/">Bayer's 'Feed a Bee' campaign was used to fight bee protections</a></h2><p class="story-meta"><span class="story-source">grilled.media</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50746447" aria-label="136 comments for Bayer's 'Feed a Bee' campaign was used to fight bee protections">136 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.nytimes.com/2026/12/03/business/jensen-huang-security-clearance-testimony.html">Huang Says He Had Security Clearance but Did Not Report His Affair</a></h2><p class="story-meta"><span class="story-source">nytimes.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50750642" aria-label="16 comments for Huang Says He Had Security Clearance but Did Not Report His Affair">16 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://github.com/welcome-to-the-sunny-side/misa77/tree/main">Show HN: misa77 – Up to 3x faster decompression than zstd, with better ratios</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50742379" aria-label="70 comments for Show HN: misa77 – Up to 3x faster decompression than zstd, with better ratios">70 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://ai-killchain.airwars.org">Anatomy of an AI Kill Chain</a></h2><p class="story-meta"><span class="story-source">airwars.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50742477" aria-label="376 comments for Anatomy of an AI Kill Chain">376 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://bfl.ai/blog/flux-3-1">Flux 3.1 Image</a></h2><p class="story-meta"><span class="story-source">bfl.ai</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50750293" aria-label="0 comments for Flux 3.1 Image">0 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://news.ycombinator.com/item?id=50747906">Show HN: Even More Gestures – Mac trackpad gestures with presets for 60 apps</a></h2><p class="story-meta"><span class="story-source">news.ycombinator.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50747906" aria-label="4 comments for Show HN: Even More Gestures – Mac trackpad gestures with presets for 60 apps">4 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://community.adobe.com/questions-9/adobe-acrobat-pro-2020-perpetual-license-won-t-active-since-today-1658778">Adobe Acrobat Pro 2020 perpetual license no longer supported</a></h2><p class="story-meta"><span class="story-source">adobe.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50747415" aria-label="129 comments for Adobe Acrobat Pro 2020 perpetual license no longer supported">129 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://github.com/someben/dungeon-bang">Show HN: Simulating a 1975 dungeon board game to fix its class balance</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50706875" aria-label="38 comments for Show HN: Simulating a 1975 dungeon board game to fix its class balance">38 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">NSA advises immediate transition to post-quantum cryptography</a></h2><p class="story-meta"><span class="story-source">nsa.gov</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50730738" aria-label="1,262 comments for NSA advises immediate transition to post-quantum cryptography">1,262 comments</a></p></article></div></div><aside class="sidebar-panel"><div class="classifieds-box"><h3 class="kicker">Classifieds</h3><section class="job"><p><a href="https://jiga.io/about-us/"><strong>Jiga (YC W21) Is Hiring</strong> Staff Product Manager to Make Manufacturing Great Again</a> <code>jiga.io</code></p></section><section class="job"><p><a href="https://jobs.dover.com/autostep/6464a6d6-7483-4496-83c3-4e373e7b9244"><strong>Autostep (YC P26) Is Hiring</strong> – AI/Software Engineering Contractor</a> <code>dover.com</code></p></section><section class="job"><p><a href="https://news.ycombinator.com/item?id=50654353"><strong></strong> Head of Software Engineering – NOX Metals</a> <code>ycombinator.com</code></p></section></div><footer class="imprint"><p>Based on <a href="https://github.com/wolfgang42/paper-hn">paper-hn</a> by <a href="https://www.wolfgangfaust.com">Wolfgang Faust</a>.&ensp;
+Data from <a href="https://news.ycombinator.com">Hacker News</a>.&ensp;
+Inspired by <a href="https://unim.press">The Unim.press</a>.
+</p></footer></aside></section></main></div><script>(function() {
+	// Automatically switch cards with portrait/square images to a side-by-side digest + image layout
+	function classifyCardImage(img) {
+		if (!img || !img.naturalWidth || !img.naturalHeight) return;
+		const card = img.closest('.story-card');
+		if (!card) return;
+		const isPortrait = img.naturalHeight > img.naturalWidth * 0.92;
+		card.classList.toggle('is-portrait', isPortrait);
+	}
+	const cards = document.querySelectorAll('.story-card .story-media img');
+	cards.forEach((img) => {
+		if (img.complete) classifyCardImage(img);
+		else img.addEventListener('load', () => classifyCardImage(img), { once: true });
+	});
+})();
+
+window.__PAPER_HN__ = {"current":"2026-12-03","basePath":"..","editions":["2026-12-03"]};
+(function() {
+	const state = window.__PAPER_HN__;
+	if (!state || !state.current) return;
+
+	const trigger = document.getElementById('cal-trigger');
+	const popover = document.getElementById('cal-popover');
+	const grid = document.getElementById('cal-grid');
+	const monthLabel = document.getElementById('cal-month-label');
+	const prevMonthBtn = document.getElementById('cal-prev-month');
+	const nextMonthBtn = document.getElementById('cal-next-month');
+	const countEl = document.getElementById('cal-count');
+	const latestFooterLink = document.getElementById('cal-latest-link');
+	const prevLink = document.getElementById('nav-prev');
+	const nextLink = document.getElementById('nav-next');
+
+	let editionList = Array.isArray(state.editions) ? [...new Set(state.editions)].sort() : [state.current];
+	let editionSet = new Set(editionList);
+
+	const [curY, curM] = state.current.split('-').map(Number);
+	let viewYear = curY;
+	let viewMonth = curM - 1; // 0-indexed
+
+	const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+	const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+	const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+	function editionUrl(key) {
+		return `${state.basePath}/editions/${key}.html`;
+	}
+	function shortLabel(key) {
+		const parts = key.split('-').map(Number);
+		return `${SHORT_MONTHS[parts[1] - 1]} ${parts[2]}`;
+	}
+
+	function syncPrevNext() {
+		const idx = editionList.indexOf(state.current);
+		const prev = idx > 0 ? editionList[idx - 1] : null;
+		const next = idx >= 0 && idx < editionList.length - 1 ? editionList[idx + 1] : null;
+		const latest = editionList[editionList.length - 1];
+
+		if (prevLink) {
+			if (prev) {
+				prevLink.href = editionUrl(prev);
+				prevLink.textContent = `← ${shortLabel(prev)}`;
+				prevLink.title = `Previous edition (${prev})`;
+				prevLink.classList.remove('is-disabled');
+				prevLink.removeAttribute('aria-disabled');
+				prevLink.removeAttribute('tabindex');
+			} else {
+				prevLink.href = '#';
+				prevLink.textContent = '← Prev';
+				prevLink.classList.add('is-disabled');
+				prevLink.setAttribute('aria-disabled', 'true');
+				prevLink.setAttribute('tabindex', '-1');
+			}
+		}
+		if (nextLink) {
+			if (next) {
+				nextLink.href = editionUrl(next);
+				nextLink.textContent = `${shortLabel(next)} →`;
+				nextLink.title = `Next edition (${next})`;
+				nextLink.classList.remove('is-disabled');
+				nextLink.removeAttribute('aria-disabled');
+				nextLink.removeAttribute('tabindex');
+			} else {
+				nextLink.href = '#';
+				nextLink.textContent = 'Next →';
+				nextLink.classList.add('is-disabled');
+				nextLink.setAttribute('aria-disabled', 'true');
+				nextLink.setAttribute('tabindex', '-1');
+			}
+		}
+
+		const existingLatest = document.getElementById('nav-latest');
+		if (latest && latest !== state.current) {
+			if (!existingLatest && nextLink && nextLink.parentNode) {
+				const a = document.createElement('a');
+				a.id = 'nav-latest';
+				a.className = 'nav-link latest-pill';
+				a.href = `${state.basePath}/index.html`;
+				a.textContent = 'Latest';
+				nextLink.parentNode.insertBefore(a, nextLink.nextSibling);
+			}
+			if (latestFooterLink) latestFooterLink.hidden = false;
+		} else {
+			if (existingLatest) existingLatest.remove();
+			if (latestFooterLink) latestFooterLink.hidden = true;
+		}
+	}
+
+	function renderCalendar() {
+		monthLabel.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+		grid.innerHTML = '';
+
+		for (const d of DOW) {
+			const el = document.createElement('div');
+			el.className = 'cal-dow';
+			el.textContent = d;
+			grid.appendChild(el);
+		}
+
+		const firstDow = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+		const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+		for (let i = 0; i < firstDow; i++) {
+			const empty = document.createElement('span');
+			empty.className = 'cal-day';
+			grid.appendChild(empty);
+		}
+
+		const ym = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+		for (let day = 1; day <= daysInMonth; day++) {
+			const key = `${ym}-${String(day).padStart(2, '0')}`;
+			if (key === state.current) {
+				const span = document.createElement('span');
+				span.className = 'cal-day is-current';
+				span.textContent = String(day);
+				span.setAttribute('aria-current', 'date');
+				grid.appendChild(span);
+			} else if (editionSet.has(key)) {
+				const link = document.createElement('a');
+				link.className = 'cal-day is-available';
+				link.href = editionUrl(key);
+				link.textContent = String(day);
+				link.title = `Open edition ${key}`;
+				grid.appendChild(link);
+			} else {
+				const span = document.createElement('span');
+				span.className = 'cal-day';
+				span.textContent = String(day);
+				grid.appendChild(span);
+			}
+		}
+
+		const firstKey = editionList[0] || state.current;
+		const lastKey = editionList[editionList.length - 1] || state.current;
+		const [minY, minM] = firstKey.split('-').map(Number);
+		const [maxY, maxM] = lastKey.split('-').map(Number);
+		prevMonthBtn.disabled = viewYear < minY || (viewYear === minY && viewMonth <= minM - 1);
+		nextMonthBtn.disabled = viewYear > maxY || (viewYear === maxY && viewMonth >= maxM - 1);
+
+		countEl.textContent = `${editionList.length} ${editionList.length === 1 ? 'edition' : 'editions'}`;
+	}
+
+	function setOpen(open) {
+		popover.hidden = !open;
+		trigger.setAttribute('aria-expanded', String(open));
+		if (open) renderCalendar();
+	}
+
+	trigger.addEventListener('click', (e) => {
+		e.stopPropagation();
+		setOpen(popover.hidden);
+	});
+	prevMonthBtn.addEventListener('click', () => {
+		viewMonth -= 1;
+		if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+		renderCalendar();
+	});
+	nextMonthBtn.addEventListener('click', () => {
+		viewMonth += 1;
+		if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+		renderCalendar();
+	});
+	document.addEventListener('click', (e) => {
+		if (!popover.hidden && !popover.contains(e.target) && !trigger.contains(e.target)) {
+			setOpen(false);
+		}
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && !popover.hidden) {
+			setOpen(false);
+			trigger.focus();
+			return;
+		}
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+		if (e.key === '[' && prevLink && !prevLink.classList.contains('is-disabled')) {
+			window.location.href = prevLink.href;
+		} else if (e.key === ']' && nextLink && !nextLink.classList.contains('is-disabled')) {
+			window.location.href = nextLink.href;
+		}
+	});
+
+	syncPrevNext();
+
+	if (window.location.protocol !== 'file:') {
+		fetch(`${state.basePath}/editions.json`, { cache: 'no-cache' })
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data) => {
+				const list = Array.isArray(data) ? data : data?.editions;
+				if (!Array.isArray(list) || !list.length) return;
+				editionList = [...new Set([...editionList, ...list])].sort();
+				editionSet = new Set(editionList);
+				syncPrevNext();
+				if (!popover.hidden) renderCalendar();
+			})
+			.catch(() => {});
+	}
+})();</script></body></html>
