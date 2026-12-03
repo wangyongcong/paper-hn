@@ -1,0 +1,80 @@
+name: Rebuild Paper HN Style
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.pug'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Optional YYYY-MM-DD to rebuild only one edition (leave blank for all)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-hn-pages
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Restore existing gh-pages archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$REPO_URL" gh-pages >/dev/null 2>&1; then
+            git clone --branch gh-pages --single-branch --depth 1 "$REPO_URL" dist
+          else
+            echo "gh-pages branch does not exist yet. Run 'Daily Paper HN Edition' first."
+            exit 0
+          fi
+
+      - name: Re-render saved editions with latest template
+        env:
+          TARGET_DATE: ${{ github.event.inputs.date || '' }}
+        run: |
+          if [ ! -d dist ]; then
+            exit 0
+          fi
+          if [ -n "$TARGET_DATE" ]; then
+            node ./bin/generate-html.mjs --out dist --rebuild --date "$TARGET_DATE"
+          else
+            node ./bin/generate-html.mjs --out dist --rebuild
+          fi
+          touch dist/.nojekyll
+          printf 'hn.ycwang.me\n' > dist/CNAME
+
+      - name: Publish updated HTML to gh-pages branch
+        run: |
+          if [ ! -d dist/.git ]; then
+            exit 0
+          fi
+          git -C dist config user.name "github-actions[bot]"
+          git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C dist add -A
+          if ! git -C dist diff --cached --quiet; then
+            git -C dist commit -m "Rebuild edition styles from template"
+            git -C dist push origin gh-pages
+          else
+            echo "No style changes to publish."
+          fi

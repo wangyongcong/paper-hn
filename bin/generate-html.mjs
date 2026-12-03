@@ -10,6 +10,7 @@ function parseArgs(argv) {
 	const opts = {
 		outDir: '.',
 		refresh: process.env.REFRESH === '1' || process.env.REFRESH === 'true',
+		rebuild: false,
 		date: null,
 		feed: 'topstories',
 	}
@@ -17,6 +18,8 @@ function parseArgs(argv) {
 		const arg = argv[i]
 		if (arg === '--refresh') {
 			opts.refresh = true
+		} else if (arg === '--rebuild') {
+			opts.rebuild = true
 		} else if (arg === '--out' && argv[i + 1]) {
 			opts.outDir = argv[++i]
 		} else if (arg === '--date' && argv[i + 1]) {
@@ -44,8 +47,8 @@ function shortenExcerpt(paragraph, limit = 210) {
 	return paragraph.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…'
 }
 
-async function collectEditions(outDir, currentDateKey) {
-	const editionSet = new Set([currentDateKey])
+async function collectEditions(outDir, extraDates = []) {
+	const editionSet = new Set(extraDates.filter(Boolean))
 	const manifestPath = path.join(outDir, 'editions.json')
 	if (await fs.exists(manifestPath)) {
 		try {
@@ -71,11 +74,79 @@ async function collectEditions(outDir, currentDateKey) {
 		}
 	}
 
+	const dataDir = path.join(outDir, 'data')
+	if (await fs.exists(dataDir)) {
+		for (const file of await fs.readdir(dataDir)) {
+			const match = file.match(/^(\d{4}-\d{2}-\d{2})\.json$/)
+			if (match) editionSet.add(match[1])
+		}
+	}
+
 	return [...editionSet].sort()
+}
+
+async function rebuildFromSnapshots(opts) {
+	const dataDir = path.join(opts.outDir, 'data')
+	if (!(await fs.exists(dataDir))) {
+		console.log(`No saved snapshots found in ${path.resolve(dataDir)}. Nothing to rebuild.`)
+		return
+	}
+
+	const snapshotFiles = (await fs.readdir(dataDir))
+		.map(file => file.match(/^(\d{4}-\d{2}-\d{2})\.json$/)?.[1])
+		.filter(Boolean)
+		.filter(key => !opts.date || key === opts.date)
+		.sort()
+
+	if (!snapshotFiles.length) {
+		console.log(`No matching snapshots found in ${path.resolve(dataDir)}. Nothing to rebuild.`)
+		return
+	}
+
+	const editionsDir = path.join(opts.outDir, 'editions')
+	await fs.ensureDir(editionsDir)
+
+	const editions = await collectEditions(opts.outDir, snapshotFiles)
+	const latestKey = editions[editions.length - 1]
+	const compileTemplate = pug.compileFile('index.pug')
+
+	for (const editionKey of snapshotFiles) {
+		const snapshot = await fs.readJson(path.join(dataDir, `${editionKey}.json`))
+		const editionDate = new Date(`${editionKey}T12:00:00Z`)
+		const baseData = {
+			stories: snapshot.stories || [],
+			jobs: snapshot.jobs || [],
+			editionDate,
+			editionKey,
+			editions,
+		}
+		await fs.writeFile(
+			path.join(editionsDir, `${editionKey}.html`),
+			compileTemplate({ ...baseData, basePath: '..', isRoot: false }),
+		)
+		if (editionKey === latestKey) {
+			await fs.writeFile(
+				path.join(opts.outDir, 'index.html'),
+				compileTemplate({ ...baseData, basePath: '.', isRoot: true }),
+			)
+		}
+	}
+
+	await fs.writeJson(path.join(opts.outDir, 'editions.json'), {
+		latest: latestKey,
+		editions,
+	}, { spaces: 2 })
+
+	console.log(`Rebuilt ${snapshotFiles.length} edition(s) from snapshots in ${path.resolve(opts.outDir)} (latest: ${latestKey})`)
 }
 
 ;(async () => {
 	const opts = parseArgs(process.argv.slice(2))
+	if (opts.rebuild) {
+		await rebuildFromSnapshots(opts)
+		return
+	}
+
 	const hnOpts = { refresh: opts.refresh }
 
 	await fs.ensureDir('cache/hn/item')
@@ -152,9 +223,18 @@ async function collectEditions(outDir, currentDateKey) {
 	const editionDate = new Date(`${editionKey}T12:00:00Z`)
 
 	const editionsDir = path.join(opts.outDir, 'editions')
+	const dataDir = path.join(opts.outDir, 'data')
 	await fs.ensureDir(editionsDir)
+	await fs.ensureDir(dataDir)
 
-	const editions = await collectEditions(opts.outDir, editionKey)
+	await fs.writeJson(path.join(dataDir, `${editionKey}.json`), {
+		editionKey,
+		generatedAt: new Date().toISOString(),
+		stories,
+		jobs,
+	})
+
+	const editions = await collectEditions(opts.outDir, [editionKey])
 	const renderEdition = (basePath, isRoot) => pug.renderFile('index.pug', {
 		stories,
 		jobs,

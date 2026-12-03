@@ -14,6 +14,7 @@
   "scripts": {
     "generate": "node ./bin/generate-html.mjs",
     "generate:fresh": "node ./bin/generate-html.mjs --refresh",
+    "rebuild": "node ./bin/generate-html.mjs --rebuild",
     "watch": "nodemon -e mjs,pug ./bin/generate-html.mjs"
   }
 }
