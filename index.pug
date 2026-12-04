@@ -121,8 +121,11 @@ mixin topStoryMedia(story, rank, loading, fetchPriority)
 			span.story-source-kicker=kicker
 			span.story-source-domain=host
 	if story.image
+		- const hasDims = Number.isInteger(story.imageWidth) && Number.isInteger(story.imageHeight) && story.imageWidth > 0 && story.imageHeight > 0
+		- const imgStyle = hasDims ? `--img-w:${story.imageWidth};--img-h:${story.imageHeight}` : undefined
+		- const imgDecoding = fetchPriority === 'high' ? undefined : 'async'
 		a.story-media(href=story.url tabindex='-1' aria-hidden='true')
-			img(src=story.image alt='' loading=loading fetchpriority=fetchPriority onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();")
+			img(src=story.image alt='' width=hasDims ? story.imageWidth : undefined height=hasDims ? story.imageHeight : undefined style=imgStyle loading=loading decoding=imgDecoding fetchpriority=fetchPriority onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();")
 
 html(lang="en")
 	- const resolvedBase = typeof basePath === 'string' ? basePath : '.'
@@ -136,6 +139,8 @@ html(lang="en")
 	- const issueNumber = stories.length ? Math.max(...stories.map(s => s.id)) : ''
 	- const bannerStories = stories.slice(0, 2)
 	- const featureStories = stories.slice(2, 5)
+	- const priorityStoryId = [...bannerStories, ...featureStories].find(s => s && s.image)?.id || null
+	- const isPortraitImage = (story) => Boolean(story && story.image && story.imageWidth > 0 && story.imageHeight > 0 && (story.imageHeight / story.imageWidth) > 1.2)
 	-
 	- // Pack Tier 3 (4-col standard grid) using an estimated height budget so stacked
 	- // imageless columns stay balanced with neighboring photo cards (~300-340px).
@@ -510,12 +515,18 @@ html(lang="en")
 				overflow: hidden;
 			}
 			.story-media img {
+				--media-max-h: 175px;
 				display: block;
 				max-width: 100%;
 				width: auto;
 				height: auto;
 				margin: 0 auto;
 				transition: filter 180ms ease;
+			}
+			.story-media img[width][height] {
+				width: min(100%, calc(var(--img-w) * 1px), calc(var(--media-max-h) * var(--img-w) / var(--img-h)));
+				height: auto;
+				aspect-ratio: var(--img-w) / var(--img-h);
 			}
 			.story-meta {
 				display: flex;
@@ -563,7 +574,8 @@ html(lang="en")
 				margin-bottom: 0;
 			}
 			.story-lead .story-media img {
-				max-height: 300px;
+				--media-max-h: 300px;
+				max-height: var(--media-max-h);
 				filter: none;
 			}
 			.story-source-card {
@@ -664,7 +676,8 @@ html(lang="en")
 				font-size: clamp(1.35rem, 1.8vw, 1.65rem);
 			}
 			.story-colead .story-media img {
-				max-height: 175px;
+				--media-max-h: 175px;
+				max-height: var(--media-max-h);
 				filter: none;
 			}
 
@@ -703,7 +716,8 @@ html(lang="en")
 				margin-bottom: 0;
 			}
 			.story-card.is-portrait .story-media img {
-				max-height: 245px;
+				--media-max-h: 245px;
+				max-height: var(--media-max-h);
 				margin: 0 0 0 auto;
 			}
 			.story-standard.story-card.is-portrait {
@@ -711,7 +725,8 @@ html(lang="en")
 				column-gap: 0.75rem;
 			}
 			.story-standard.story-card.is-portrait .story-media img {
-				max-height: 205px;
+				--media-max-h: 205px;
+				max-height: var(--media-max-h);
 			}
 
 			/* Tier 2: Secondary Features (3 x 4/12) */
@@ -732,7 +747,8 @@ html(lang="en")
 				filter: grayscale(100%);
 			}
 			.story-feature .story-media img {
-				max-height: 175px;
+				--media-max-h: 175px;
+				max-height: var(--media-max-h);
 			}
 			.story-feature:hover .story-media img,
 			.story-feature:hover .story-source-art,
@@ -763,7 +779,8 @@ html(lang="en")
 				line-height: 1.24;
 			}
 			.story-standard .story-media img {
-				max-height: 140px;
+				--media-max-h: 140px;
+				max-height: var(--media-max-h);
 				filter: grayscale(100%);
 			}
 			.story-standard:hover .story-media img,
@@ -1004,11 +1021,11 @@ html(lang="en")
 											p.story-excerpt=para
 									else if lead.paragraph
 										p.story-excerpt=lead.paragraph
-								+topStoryMedia(lead, 1, 'eager', 'high')
+								+topStoryMedia(lead, 1, 'eager', lead.id === priorityStoryId ? 'high' : undefined)
 						if bannerStories[1]
 							- const colead = bannerStories[1]
-							article.story.story-colead.story-card
-								+topStoryMedia(colead, 2, 'eager')
+							article.story.story-colead.story-card(class=isPortraitImage(colead) ? 'is-portrait' : undefined)
+								+topStoryMedia(colead, 2, 'eager', colead.id === priorityStoryId ? 'high' : undefined)
 								h2.story-title
 									a.story-link(href=colead.url)=colead.title
 								p.story-meta
@@ -1022,8 +1039,8 @@ html(lang="en")
 				if featureStories.length
 					section.band.band-features(aria-label='Featured stories')
 						for story, idx in featureStories
-							article.story.story-feature.story-card
-								+topStoryMedia(story, idx + 3, 'lazy')
+							article.story.story-feature.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
+								+topStoryMedia(story, idx + 3, 'eager', story.id === priorityStoryId ? 'high' : undefined)
 								h2.story-title
 									a.story-link(href=story.url)=story.title
 								p.story-meta
@@ -1052,10 +1069,12 @@ html(lang="en")
 												p.story-excerpt=shortenStacked(story.paragraph)
 							else
 								- const story = slot.stories[0]
-								article.story.story-standard.story-card
+								- const hasDims = Number.isInteger(story.imageWidth) && Number.isInteger(story.imageHeight) && story.imageWidth > 0 && story.imageHeight > 0
+								- const imgStyle = hasDims ? `--img-w:${story.imageWidth};--img-h:${story.imageHeight}` : undefined
+								article.story.story-standard.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
 									if story.image
 										a.story-media(href=story.url tabindex='-1' aria-hidden='true')
-											img(src=story.image alt='' loading='lazy' onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();")
+											img(src=story.image alt='' width=hasDims ? story.imageWidth : undefined height=hasDims ? story.imageHeight : undefined style=imgStyle loading='lazy' decoding='async' onerror="this.closest('.story-card')?.classList.remove('is-portrait'); this.closest('.story-media')?.remove();")
 									h2.story-title
 										a.story-link(href=story.url)=story.title
 									p.story-meta

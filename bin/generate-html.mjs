@@ -1,5 +1,5 @@
 import {hnget, getitem} from '../lib/hn.mjs'
-import {page_info} from '../lib/page-extract.mjs'
+import {page_info, probeImageDimensions} from '../lib/page-extract.mjs'
 import pug from 'pug'
 import fs from 'fs-extra'
 import path from 'path'
@@ -80,6 +80,7 @@ async function collectEditions(outDir, currentDateKey) {
 
 	await fs.ensureDir('cache/hn/item')
 	await fs.ensureDir('cache/url')
+	await fs.ensureDir('cache/img-meta')
 
 	const stories = []
 	for (const storyid of (await hnget(opts.feed, hnOpts)).slice(0, 30)) {
@@ -93,6 +94,8 @@ async function collectEditions(outDir, currentDateKey) {
 			story.deck = ''
 			story.bodyParagraphs = rawParts.slice(1)
 			story.image = false
+			story.imageWidth = null
+			story.imageHeight = null
 		} else {
 			story.domain = psl.parse(new URL(story.url).hostname).domain
 			const info = await page_info(story.url).catch(error => {
@@ -103,6 +106,8 @@ async function collectEditions(outDir, currentDateKey) {
 			story.deck = info.deck || ''
 			story.bodyParagraphs = info.paragraphs || []
 			story.image = info.image
+			story.imageWidth = info.imageWidth || null
+			story.imageHeight = info.imageHeight || null
 		}
 		const paragraph = story.paragraph?.trim()
 		if (stories.length === 0) {
@@ -132,6 +137,20 @@ async function collectEditions(outDir, currentDateKey) {
 			story.paragraph = ''
 		}
 		stories.push(story)
+	}
+
+	const uniqueImageUrls = [...new Set(stories.map(s => s.image).filter(Boolean))]
+	const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
+		const dims = await probeImageDimensions(imageUrl, { refresh: opts.refresh })
+		return [imageUrl, dims]
+	})))
+	for (const story of stories) {
+		if (!story.image) continue
+		const dims = probedDims.get(story.image)
+		if (dims) {
+			story.imageWidth = dims.width
+			story.imageHeight = dims.height
+		}
 	}
 
 	const jobs = []
