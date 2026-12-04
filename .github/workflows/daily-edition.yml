@@ -2,8 +2,8 @@ name: Daily Paper HN Edition
 
 on:
   schedule:
-    # Run at 12:17 UTC to avoid GitHub Actions load at the top of the hour.
-    - cron: '17 12 * * *'
+    # Run at 13:07 UTC (7:07 AM CST) to stay near 7 AM while avoiding top-of-the-hour load.
+    - cron: '7 13 * * *'
   workflow_dispatch:
     inputs:
       feed:

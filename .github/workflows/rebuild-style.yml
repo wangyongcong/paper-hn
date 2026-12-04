@@ -1,11 +1,6 @@
 name: Rebuild Paper HN Style
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'index.pug'
   workflow_dispatch:
     inputs:
       date:

@@ -44,8 +44,8 @@ yarn run watch
 
 ## Automatic Daily Publishing (GitHub Pages)
 
-- [`.github/workflows/daily-edition.yml`](.github/workflows/daily-edition.yml) builds a new daily edition at 12:17 UTC and publishes it to the `gh-pages` branch (with `CNAME` set to `hn.ycwang.me`) along with a compact companion snapshot (`data/YYYY-MM-DD.json`) while preserving previous editions.
-- [`.github/workflows/rebuild-style.yml`](.github/workflows/rebuild-style.yml) re-renders **only the latest edition by default** from its saved snapshot (falling back to existing HTML if no JSON snapshot exists yet) **without fetching** whenever `index.pug` is pushed to `main`, or for a chosen date / day period via **Actions → Rebuild Paper HN Style**.
+- [`.github/workflows/daily-edition.yml`](.github/workflows/daily-edition.yml) builds a new daily edition at 13:07 UTC (7:07 AM CST) and publishes it to the `gh-pages` branch (with `CNAME` set to `hn.ycwang.me`) along with a compact companion snapshot (`data/YYYY-MM-DD.json`) while preserving previous editions.
+- [`.github/workflows/rebuild-style.yml`](.github/workflows/rebuild-style.yml) is manually triggered via **Actions → Rebuild Paper HN Style** to re-render **only the latest edition by default** (or a chosen date / day period) from its saved snapshot (falling back to existing HTML if no JSON snapshot exists yet) **without fetching**.
 
 1. Push to a public GitHub repository.
 2. Run **Actions → Daily Paper HN Edition → Run workflow** once (or wait for the next scheduled run).

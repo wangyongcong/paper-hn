@@ -136,14 +136,21 @@ function serializeStoryForSnapshot(story) {
 	if (Number.isInteger(story.time)) {
 		out.time = story.time
 	}
-	if (story.paragraph) {
-		out.paragraph = story.paragraph
+	const paragraph = typeof story.paragraph === 'string' ? story.paragraph.trim() : ''
+	if (paragraph) {
+		out.paragraph = paragraph
 	}
-	if (story.deck) {
-		out.deck = story.deck
+	const deck = typeof story.deck === 'string' ? story.deck.trim() : ''
+	if (deck) {
+		out.deck = deck
 	}
-	if (Array.isArray(story.leadParagraphs) && story.leadParagraphs.length) {
-		out.leadParagraphs = story.leadParagraphs
+	const bodyParagraphs = Array.isArray(story.bodyParagraphs)
+		? story.bodyParagraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+		: []
+	if (bodyParagraphs.length) {
+		out.bodyParagraphs = bodyParagraphs
+	} else if (Array.isArray(story.leadParagraphs) && story.leadParagraphs.length) {
+		out.leadParagraphs = story.leadParagraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
 	}
 	if (story.image) {
 		out.image = story.image
@@ -155,6 +162,53 @@ function serializeStoryForSnapshot(story) {
 		}
 	}
 	return out
+}
+
+function formatStoriesForRender(rawStories) {
+	return rawStories.map((raw, index) => {
+		const story = { ...raw }
+		const paragraph = typeof story.paragraph === 'string' ? story.paragraph.trim() : ''
+		const deck = typeof story.deck === 'string' ? story.deck.trim() : ''
+		const bodyParagraphs = Array.isArray(story.bodyParagraphs)
+			? story.bodyParagraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+			: []
+
+		if (index === 0) {
+			// Lead story (#1): build a newspaper standfirst + complete opening paragraph
+			const leadParagraphs = []
+			if (deck && bodyParagraphs.length) {
+				story.deck = shortenExcerpt(deck, 180)
+				leadParagraphs.push(shortenExcerpt(bodyParagraphs[0], 280))
+				if (leadParagraphs[0].length < 130 && bodyParagraphs[1]) {
+					leadParagraphs.push(shortenExcerpt(bodyParagraphs[1], 180))
+				}
+			} else if (Array.isArray(story.leadParagraphs) && story.leadParagraphs.length) {
+				story.deck = deck ? shortenExcerpt(deck, 180) : ''
+				for (const p of story.leadParagraphs) {
+					const trimmed = typeof p === 'string' ? p.trim() : ''
+					if (trimmed) leadParagraphs.push(shortenExcerpt(trimmed, 360))
+				}
+			} else if (paragraph) {
+				story.deck = ''
+				leadParagraphs.push(shortenExcerpt(paragraph, 360))
+			} else {
+				story.deck = ''
+			}
+			story.leadParagraphs = leadParagraphs
+			story.paragraph = leadParagraphs[0] || paragraph || ''
+		} else if (paragraph) {
+			if (index === 1) {
+				story.paragraph = shortenExcerpt(paragraph, 260)
+			} else if (index < 5) {
+				story.paragraph = shortenExcerpt(paragraph, 240)
+			} else {
+				story.paragraph = shortenExcerpt(paragraph, 210)
+			}
+		} else {
+			story.paragraph = ''
+		}
+		return story
+	})
 }
 
 function serializeJobForSnapshot(job) {
@@ -341,8 +395,9 @@ async function rebuildFromSnapshots(opts) {
 		}
 
 		const editionDate = new Date(`${editionKey}T12:00:00Z`)
+		const formattedStories = formatStoriesForRender(stories)
 		const baseData = {
-			stories,
+			stories: formattedStories,
 			jobs,
 			editionDate,
 			editionKey,
@@ -404,39 +459,12 @@ async function rebuildFromSnapshots(opts) {
 				console.warn(`Could not load article preview for ${story.url}: ${error.message}`)
 				return {}
 			})
-			story.paragraph = info.paragraph
+			story.paragraph = info.paragraph || ''
 			story.deck = info.deck || ''
 			story.bodyParagraphs = info.paragraphs || []
 			story.image = info.image
 			story.imageWidth = info.imageWidth || null
 			story.imageHeight = info.imageHeight || null
-		}
-		const paragraph = story.paragraph?.trim()
-		if (stories.length === 0) {
-			// Lead story (#1): build a newspaper standfirst + complete opening paragraph
-			const leadParagraphs = []
-			if (story.deck && story.bodyParagraphs.length) {
-				story.deck = shortenExcerpt(story.deck, 180)
-				leadParagraphs.push(shortenExcerpt(story.bodyParagraphs[0], 280))
-				if (leadParagraphs[0].length < 130 && story.bodyParagraphs[1]) {
-					leadParagraphs.push(shortenExcerpt(story.bodyParagraphs[1], 180))
-				}
-			} else if (paragraph) {
-				story.deck = ''
-				leadParagraphs.push(shortenExcerpt(paragraph, 360))
-			}
-			story.leadParagraphs = leadParagraphs
-			story.paragraph = leadParagraphs[0] || paragraph || ''
-		} else if (paragraph) {
-			if (stories.length === 1) {
-				story.paragraph = shortenExcerpt(paragraph, 260)
-			} else if (stories.length < 5) {
-				story.paragraph = shortenExcerpt(paragraph, 240)
-			} else {
-				story.paragraph = shortenExcerpt(paragraph, 210)
-			}
-		} else {
-			story.paragraph = ''
 		}
 		stories.push(story)
 	}
@@ -480,8 +508,9 @@ async function rebuildFromSnapshots(opts) {
 	await fs.writeJson(path.join(dataDir, `${editionKey}.json`), buildEditionSnapshot(editionKey, stories, jobs))
 
 	const editions = await collectEditions(opts.outDir, [editionKey])
+	const formattedStories = formatStoriesForRender(stories)
 	const renderEdition = (basePath, isRoot) => pug.renderFile('index.pug', {
-		stories,
+		stories: formattedStories,
 		jobs,
 		editionDate,
 		editionKey,
