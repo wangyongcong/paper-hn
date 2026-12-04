@@ -122,11 +122,11 @@ async function collectEditions(outDir, currentDateKey) {
 			story.paragraph = leadParagraphs[0] || paragraph || ''
 		} else if (paragraph) {
 			if (stories.length === 1) {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 260 : 320)
+				story.paragraph = shortenExcerpt(paragraph, 260)
 			} else if (stories.length < 5) {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 240 : 320)
+				story.paragraph = shortenExcerpt(paragraph, 240)
 			} else {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 210 : 250)
+				story.paragraph = shortenExcerpt(paragraph, 210)
 			}
 		} else {
 			story.paragraph = ''
