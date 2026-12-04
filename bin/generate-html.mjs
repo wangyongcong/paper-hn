@@ -1,10 +1,17 @@
 import {hnget, getitem} from '../lib/hn.mjs'
-import {page_info} from '../lib/page-extract.mjs'
+import {page_info, probeImageDimensions} from '../lib/page-extract.mjs'
 import pug from 'pug'
+import cheerio from 'cheerio'
 import fs from 'fs-extra'
 import path from 'path'
 import psl from 'psl'
 import html2text from 'html2plaintext'
+
+function isValidDateKey(value) {
+	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+	const date = new Date(`${value}T12:00:00Z`)
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
 
 function parseArgs(argv) {
 	const opts = {
@@ -12,6 +19,9 @@ function parseArgs(argv) {
 		refresh: process.env.REFRESH === '1' || process.env.REFRESH === 'true',
 		rebuild: false,
 		date: null,
+		from: null,
+		to: null,
+		days: null,
 		feed: 'topstories',
 	}
 	for (let i = 0; i < argv.length; i++) {
@@ -24,18 +34,46 @@ function parseArgs(argv) {
 			opts.outDir = argv[++i]
 		} else if (arg === '--date' && argv[i + 1]) {
 			opts.date = argv[++i]
+		} else if (arg === '--from' && argv[i + 1]) {
+			opts.from = argv[++i]
+		} else if (arg === '--to' && argv[i + 1]) {
+			opts.to = argv[++i]
+		} else if (arg === '--days' && argv[i + 1]) {
+			const rawDays = argv[++i]
+			const parsed = Number.parseInt(rawDays, 10)
+			if (!/^\d+$/.test(rawDays) || !Number.isInteger(parsed) || parsed < 1) {
+				throw new Error(`Invalid --days "${rawDays}". Expected a positive integer.`)
+			}
+			opts.days = parsed
 		} else if (arg === '--feed' && argv[i + 1]) {
 			opts.feed = argv[++i]
 		}
 	}
-	if (opts.date && !/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
-		throw new Error(`Invalid --date "${opts.date}". Expected YYYY-MM-DD.`)
+	for (const flag of ['date', 'from', 'to']) {
+		if (opts[flag] && !isValidDateKey(opts[flag])) {
+			throw new Error(`Invalid --${flag} "${opts[flag]}". Expected YYYY-MM-DD.`)
+		}
+	}
+	if (opts.date && (opts.from || opts.to || opts.days)) {
+		throw new Error('Cannot combine --date with --from, --to, or --days.')
+	}
+	if (opts.days && (opts.from || opts.to)) {
+		throw new Error('Cannot combine --days with --from or --to.')
+	}
+	if (opts.from && opts.to && opts.from > opts.to) {
+		throw new Error(`Invalid date range: --from (${opts.from}) is after --to (${opts.to}).`)
 	}
 	return opts
 }
 
 function formatDateKey(date) {
 	return date.toISOString().slice(0, 10)
+}
+
+function shiftDateKey(dateKey, deltaDays) {
+	const d = new Date(`${dateKey}T12:00:00Z`)
+	d.setUTCDate(d.getUTCDate() + deltaDays)
+	return formatDateKey(d)
 }
 
 function shortenExcerpt(paragraph, limit = 210) {
@@ -85,37 +123,227 @@ async function collectEditions(outDir, extraDates = []) {
 	return [...editionSet].sort()
 }
 
+function serializeStoryForSnapshot(story) {
+	const out = {
+		id: story.id,
+		title: story.title,
+		url: story.url,
+		domain: story.domain || '',
+	}
+	if (Number.isInteger(story.descendants) && story.descendants >= 0) {
+		out.descendants = story.descendants
+	}
+	if (Number.isInteger(story.time)) {
+		out.time = story.time
+	}
+	if (story.paragraph) {
+		out.paragraph = story.paragraph
+	}
+	if (story.deck) {
+		out.deck = story.deck
+	}
+	if (Array.isArray(story.leadParagraphs) && story.leadParagraphs.length) {
+		out.leadParagraphs = story.leadParagraphs
+	}
+	if (story.image) {
+		out.image = story.image
+		if (Number.isInteger(story.imageWidth) && story.imageWidth > 0) {
+			out.imageWidth = story.imageWidth
+		}
+		if (Number.isInteger(story.imageHeight) && story.imageHeight > 0) {
+			out.imageHeight = story.imageHeight
+		}
+	}
+	return out
+}
+
+function serializeJobForSnapshot(job) {
+	const out = {
+		url: job.url,
+		domain: job.domain || '',
+		title1: job.title1 || '',
+		title2: job.title2 || '',
+	}
+	if (Number.isInteger(job.id)) out.id = job.id
+	if (job.title) out.title = job.title
+	return out
+}
+
+function buildEditionSnapshot(editionKey, stories, jobs) {
+	return {
+		editionKey,
+		generatedAt: new Date().toISOString(),
+		stories: stories.map(serializeStoryForSnapshot),
+		jobs: jobs.map(serializeJobForSnapshot),
+	}
+}
+
+function parsePositiveInt(raw) {
+	const n = Number.parseInt(String(raw ?? '').trim(), 10)
+	return Number.isInteger(n) && n > 0 ? n : null
+}
+
+function extractStoryFromElement($, $el, isLead = false) {
+	const $link = $el.find('.story-title .story-link').first()
+	const title = $link.text().trim()
+	const url = $link.attr('href') || ''
+	if (!title && !url) return null
+
+	const $disc = $el.find('.story-meta .discussion').first()
+	const idMatch = ($disc.attr('href') || '').match(/id=(\d+)/)
+	const countMatch = $disc.text().match(/([\d,]+)\s+comments?/i)
+	const $img = $el.find('.story-media img').first()
+	const imgSrc = $img.attr('src') || ''
+	const excerpts = $el.find('.story-excerpt').map((_, p) => $(p).text().trim()).get().filter(Boolean)
+	const deck = isLead ? $el.find('.lead-deck').first().text().trim() : ''
+
+	return {
+		id: idMatch ? Number(idMatch[1]) : 0,
+		title,
+		url,
+		domain: $el.find('.story-meta .story-source').first().text().trim(),
+		descendants: countMatch ? Number(countMatch[1].replace(/,/g, '')) : undefined,
+		deck,
+		leadParagraphs: isLead ? excerpts : [],
+		paragraph: excerpts[0] || '',
+		image: imgSrc || false,
+		imageWidth: imgSrc ? parsePositiveInt($img.attr('width')) : null,
+		imageHeight: imgSrc ? parsePositiveInt($img.attr('height')) : null,
+	}
+}
+
+function extractEditionFromHtml(html) {
+	const $ = cheerio.load(html)
+	const stories = []
+	const pushStory = ($el, isLead = false) => {
+		const story = extractStoryFromElement($, $el, isLead)
+		if (story) stories.push(story)
+	}
+
+	$('.band-banner .story-lead').each((_, el) => pushStory($(el), true))
+	$('.band-banner .story-colead').each((_, el) => pushStory($(el)))
+	$('.band-features .story-feature').each((_, el) => pushStory($(el)))
+	$('.band-standard > *').each((_, slot) => {
+		const $slot = $(slot)
+		if ($slot.hasClass('story-stack')) {
+			$slot.find('.story-stacked').each((_, st) => pushStory($(st)))
+		} else {
+			pushStory($slot)
+		}
+	})
+	$('.briefs-grid .brief-item').each((_, el) => pushStory($(el)))
+
+	const jobs = []
+	$('.classifieds-box .job').each((_, el) => {
+		const $el = $(el)
+		const $a = $el.find('a').first()
+		const url = $a.attr('href') || ''
+		const title1 = $a.find('strong').first().text().trim()
+		const fullTitle = $a.text().trim()
+		const title2 = title1 && fullTitle.startsWith(title1) ? fullTitle.slice(title1.length).trim() : fullTitle
+		const idMatch = url.match(/news\.ycombinator\.com\/item\?id=(\d+)/)
+		jobs.push({
+			id: idMatch ? Number(idMatch[1]) : undefined,
+			url,
+			domain: $el.find('code').first().text().trim(),
+			title: [title1, title2].filter(Boolean).join(' '),
+			title1,
+			title2,
+		})
+	})
+
+	return { stories, jobs }
+}
+
+function selectTargetEditions(availableEditions, opts) {
+	if (!availableEditions.length) return []
+	const latestKey = availableEditions[availableEditions.length - 1]
+	if (opts.date) {
+		return availableEditions.filter(key => key === opts.date)
+	}
+	if (opts.days) {
+		const fromKey = shiftDateKey(latestKey, -(opts.days - 1))
+		return availableEditions.filter(key => key >= fromKey && key <= latestKey)
+	}
+	if (opts.from || opts.to) {
+		return availableEditions.filter(key => (!opts.from || key >= opts.from) && (!opts.to || key <= opts.to))
+	}
+	return [latestKey]
+}
+
 async function rebuildFromSnapshots(opts) {
 	const dataDir = path.join(opts.outDir, 'data')
-	if (!(await fs.exists(dataDir))) {
-		console.log(`No saved snapshots found in ${path.resolve(dataDir)}. Nothing to rebuild.`)
-		return
-	}
-
-	const snapshotFiles = (await fs.readdir(dataDir))
-		.map(file => file.match(/^(\d{4}-\d{2}-\d{2})\.json$/)?.[1])
-		.filter(Boolean)
-		.filter(key => !opts.date || key === opts.date)
-		.sort()
-
-	if (!snapshotFiles.length) {
-		console.log(`No matching snapshots found in ${path.resolve(dataDir)}. Nothing to rebuild.`)
-		return
-	}
-
 	const editionsDir = path.join(opts.outDir, 'editions')
-	await fs.ensureDir(editionsDir)
+	const rootIndexPath = path.join(opts.outDir, 'index.html')
 
-	const editions = await collectEditions(opts.outDir, snapshotFiles)
+	const availableSet = new Set()
+	if (await fs.exists(dataDir)) {
+		for (const file of await fs.readdir(dataDir)) {
+			const match = file.match(/^(\d{4}-\d{2}-\d{2})\.json$/)
+			if (match) availableSet.add(match[1])
+		}
+	}
+	if (await fs.exists(editionsDir)) {
+		for (const file of await fs.readdir(editionsDir)) {
+			const match = file.match(/^(\d{4}-\d{2}-\d{2})\.html$/)
+			if (match) availableSet.add(match[1])
+		}
+	}
+
+	if (!availableSet.size && await fs.exists(rootIndexPath)) {
+		const rootHtml = await fs.readFile(rootIndexPath, 'utf8')
+		const dt = cheerio.load(rootHtml)('header.masthead time').first().attr('datetime') || ''
+		const match = dt.match(/^(\d{4}-\d{2}-\d{2})/)
+		if (match) availableSet.add(match[1])
+	}
+
+	const availableEditions = [...availableSet].sort()
+	const targetKeys = selectTargetEditions(availableEditions, opts)
+	if (!targetKeys.length) {
+		console.log(`No matching editions found in ${path.resolve(opts.outDir)}. Nothing to rebuild.`)
+		return
+	}
+
+	await fs.ensureDir(editionsDir)
+	await fs.ensureDir(dataDir)
+
+	const editions = await collectEditions(opts.outDir, targetKeys)
 	const latestKey = editions[editions.length - 1]
 	const compileTemplate = pug.compileFile('index.pug')
 
-	for (const editionKey of snapshotFiles) {
-		const snapshot = await fs.readJson(path.join(dataDir, `${editionKey}.json`))
+	let fromJsonCount = 0
+	let fromHtmlCount = 0
+
+	for (const editionKey of targetKeys) {
+		const snapshotPath = path.join(dataDir, `${editionKey}.json`)
+		let stories = []
+		let jobs = []
+
+		if (await fs.exists(snapshotPath)) {
+			const snapshot = await fs.readJson(snapshotPath)
+			stories = Array.isArray(snapshot.stories) ? snapshot.stories : []
+			jobs = Array.isArray(snapshot.jobs) ? snapshot.jobs : []
+			fromJsonCount++
+		} else {
+			const editionHtmlPath = path.join(editionsDir, `${editionKey}.html`)
+			const fallbackPath = (await fs.exists(editionHtmlPath))
+				? editionHtmlPath
+				: (editionKey === latestKey && await fs.exists(rootIndexPath) ? rootIndexPath : null)
+			if (!fallbackPath) continue
+			const extracted = extractEditionFromHtml(await fs.readFile(fallbackPath, 'utf8'))
+			stories = extracted.stories
+			jobs = extracted.jobs
+			if (!stories.length) {
+				throw new Error(`Could not extract any stories from ${fallbackPath}`)
+			}
+			await fs.writeJson(snapshotPath, buildEditionSnapshot(editionKey, stories, jobs))
+			fromHtmlCount++
+		}
+
 		const editionDate = new Date(`${editionKey}T12:00:00Z`)
 		const baseData = {
-			stories: snapshot.stories || [],
-			jobs: snapshot.jobs || [],
+			stories,
+			jobs,
 			editionDate,
 			editionKey,
 			editions,
@@ -124,9 +352,9 @@ async function rebuildFromSnapshots(opts) {
 			path.join(editionsDir, `${editionKey}.html`),
 			compileTemplate({ ...baseData, basePath: '..', isRoot: false }),
 		)
-		if (editionKey === latestKey) {
+		if (editionKey === latestKey || !(await fs.exists(rootIndexPath))) {
 			await fs.writeFile(
-				path.join(opts.outDir, 'index.html'),
+				rootIndexPath,
 				compileTemplate({ ...baseData, basePath: '.', isRoot: true }),
 			)
 		}
@@ -137,7 +365,10 @@ async function rebuildFromSnapshots(opts) {
 		editions,
 	}, { spaces: 2 })
 
-	console.log(`Rebuilt ${snapshotFiles.length} edition(s) from snapshots in ${path.resolve(opts.outDir)} (latest: ${latestKey})`)
+	const sources = []
+	if (fromJsonCount) sources.push(`${fromJsonCount} from JSON`)
+	if (fromHtmlCount) sources.push(`${fromHtmlCount} from HTML fallback`)
+	console.log(`Rebuilt ${targetKeys.length} edition(s) [${targetKeys.join(', ')}] (${sources.join(', ')}; latest: ${latestKey}) in ${path.resolve(opts.outDir)}`)
 }
 
 ;(async () => {
@@ -151,6 +382,7 @@ async function rebuildFromSnapshots(opts) {
 
 	await fs.ensureDir('cache/hn/item')
 	await fs.ensureDir('cache/url')
+	await fs.ensureDir('cache/img-meta')
 
 	const stories = []
 	for (const storyid of (await hnget(opts.feed, hnOpts)).slice(0, 30)) {
@@ -164,6 +396,8 @@ async function rebuildFromSnapshots(opts) {
 			story.deck = ''
 			story.bodyParagraphs = rawParts.slice(1)
 			story.image = false
+			story.imageWidth = null
+			story.imageHeight = null
 		} else {
 			story.domain = psl.parse(new URL(story.url).hostname).domain
 			const info = await page_info(story.url).catch(error => {
@@ -174,6 +408,8 @@ async function rebuildFromSnapshots(opts) {
 			story.deck = info.deck || ''
 			story.bodyParagraphs = info.paragraphs || []
 			story.image = info.image
+			story.imageWidth = info.imageWidth || null
+			story.imageHeight = info.imageHeight || null
 		}
 		const paragraph = story.paragraph?.trim()
 		if (stories.length === 0) {
@@ -193,16 +429,30 @@ async function rebuildFromSnapshots(opts) {
 			story.paragraph = leadParagraphs[0] || paragraph || ''
 		} else if (paragraph) {
 			if (stories.length === 1) {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 260 : 320)
+				story.paragraph = shortenExcerpt(paragraph, 260)
 			} else if (stories.length < 5) {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 240 : 320)
+				story.paragraph = shortenExcerpt(paragraph, 240)
 			} else {
-				story.paragraph = shortenExcerpt(paragraph, story.image ? 210 : 250)
+				story.paragraph = shortenExcerpt(paragraph, 210)
 			}
 		} else {
 			story.paragraph = ''
 		}
 		stories.push(story)
+	}
+
+	const uniqueImageUrls = [...new Set(stories.map(s => s.image).filter(Boolean))]
+	const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
+		const dims = await probeImageDimensions(imageUrl, { refresh: opts.refresh })
+		return [imageUrl, dims]
+	})))
+	for (const story of stories) {
+		if (!story.image) continue
+		const dims = probedDims.get(story.image)
+		if (dims) {
+			story.imageWidth = dims.width
+			story.imageHeight = dims.height
+		}
 	}
 
 	const jobs = []
@@ -227,12 +477,7 @@ async function rebuildFromSnapshots(opts) {
 	await fs.ensureDir(editionsDir)
 	await fs.ensureDir(dataDir)
 
-	await fs.writeJson(path.join(dataDir, `${editionKey}.json`), {
-		editionKey,
-		generatedAt: new Date().toISOString(),
-		stories,
-		jobs,
-	})
+	await fs.writeJson(path.join(dataDir, `${editionKey}.json`), buildEditionSnapshot(editionKey, stories, jobs))
 
 	const editions = await collectEditions(opts.outDir, [editionKey])
 	const renderEdition = (basePath, isRoot) => pug.renderFile('index.pug', {

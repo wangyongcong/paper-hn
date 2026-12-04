@@ -9,7 +9,22 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: 'Optional YYYY-MM-DD to rebuild only one edition (leave blank for all)'
+        description: 'Single date YYYY-MM-DD (leave all inputs blank for latest edition only)'
+        required: false
+        default: ''
+        type: string
+      from:
+        description: 'Start date YYYY-MM-DD for a day period (inclusive)'
+        required: false
+        default: ''
+        type: string
+      to:
+        description: 'End date YYYY-MM-DD for a day period (inclusive)'
+        required: false
+        default: ''
+        type: string
+      days:
+        description: 'Rebuild the last N days ending on the latest edition (e.g. 7)'
         required: false
         default: ''
         type: string
@@ -49,22 +64,39 @@ jobs:
             exit 0
           fi
 
-      - name: Re-render saved editions with latest template
+      - name: Re-render editions with latest template
         env:
           TARGET_DATE: ${{ github.event.inputs.date || '' }}
+          FROM_DATE: ${{ github.event.inputs.from || '' }}
+          TO_DATE: ${{ github.event.inputs.to || '' }}
+          LAST_DAYS: ${{ github.event.inputs.days || '' }}
         run: |
           if [ ! -d dist ]; then
             exit 0
           fi
+          ARGS=(--out dist --rebuild)
           if [ -n "$TARGET_DATE" ]; then
-            node ./bin/generate-html.mjs --out dist --rebuild --date "$TARGET_DATE"
-          else
-            node ./bin/generate-html.mjs --out dist --rebuild
+            ARGS+=(--date "$TARGET_DATE")
           fi
+          if [ -n "$FROM_DATE" ]; then
+            ARGS+=(--from "$FROM_DATE")
+          fi
+          if [ -n "$TO_DATE" ]; then
+            ARGS+=(--to "$TO_DATE")
+          fi
+          if [ -n "$LAST_DAYS" ]; then
+            ARGS+=(--days "$LAST_DAYS")
+          fi
+          node ./bin/generate-html.mjs "${ARGS[@]}"
           touch dist/.nojekyll
           printf 'hn.ycwang.me\n' > dist/CNAME
 
       - name: Publish updated HTML to gh-pages branch
+        env:
+          TARGET_DATE: ${{ github.event.inputs.date || '' }}
+          FROM_DATE: ${{ github.event.inputs.from || '' }}
+          TO_DATE: ${{ github.event.inputs.to || '' }}
+          LAST_DAYS: ${{ github.event.inputs.days || '' }}
         run: |
           if [ ! -d dist/.git ]; then
             exit 0
@@ -73,7 +105,16 @@ jobs:
           git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C dist add -A
           if ! git -C dist diff --cached --quiet; then
-            git -C dist commit -m "Rebuild edition styles from template"
+            if [ -n "$TARGET_DATE" ]; then
+              SCOPE="$TARGET_DATE"
+            elif [ -n "$LAST_DAYS" ]; then
+              SCOPE="last ${LAST_DAYS} day(s)"
+            elif [ -n "$FROM_DATE" ] || [ -n "$TO_DATE" ]; then
+              SCOPE="${FROM_DATE:-start}..${TO_DATE:-latest}"
+            else
+              SCOPE="$(node -p "JSON.parse(require('fs').readFileSync('dist/editions.json', 'utf8')).latest")"
+            fi
+            git -C dist commit -m "Rebuild style (${SCOPE})"
             git -C dist push origin gh-pages
           else
             echo "No style changes to publish."
