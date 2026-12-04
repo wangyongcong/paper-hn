@@ -4,8 +4,24 @@ import pug from 'pug'
 import cheerio from 'cheerio'
 import fs from 'fs-extra'
 import path from 'path'
+import {fileURLToPath} from 'url'
 import psl from 'psl'
 import html2text from 'html2plaintext'
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const STATIC_ASSETS = ['favicon.svg', 'favicon.png', 'apple-touch-icon.png']
+
+async function copyStaticAssets(outDir) {
+	const resolvedOut = path.resolve(outDir)
+	for (const asset of STATIC_ASSETS) {
+		const src = path.join(REPO_ROOT, asset)
+		const dst = path.join(resolvedOut, asset)
+		if (src === dst) continue
+		if (await fs.exists(src)) {
+			await fs.copy(src, dst)
+		}
+	}
+}
 
 function isValidDateKey(value) {
 	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
@@ -419,6 +435,7 @@ async function rebuildFromSnapshots(opts) {
 		latest: latestKey,
 		editions,
 	}, { spaces: 2 })
+	await copyStaticAssets(opts.outDir)
 
 	const sources = []
 	if (fromJsonCount) sources.push(`${fromJsonCount} from JSON`)
@@ -529,6 +546,7 @@ async function rebuildFromSnapshots(opts) {
 	if (editionKey === editions[editions.length - 1] || !(await fs.exists(rootIndexPath))) {
 		await fs.writeFile(rootIndexPath, renderEdition('.', true))
 	}
+	await copyStaticAssets(opts.outDir)
 
 	console.log(`Generated edition ${editionKey} (${stories.length} stories, ${editions.length} archived) in ${path.resolve(opts.outDir)}`)
 })().then(null, err => {throw err})
