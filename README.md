@@ -35,7 +35,7 @@ yarn run watch
 
 ## Automatic Daily Publishing (GitHub Pages)
 
-[`.github/workflows/daily-edition.yml`](.github/workflows/daily-edition.yml) builds a new daily edition at 12:00 UTC and publishes it to the `gh-pages` branch (with `CNAME` set to `hn.ycwang.me`) while preserving previous editions.
+[`.github/workflows/daily-edition.yml`](.github/workflows/daily-edition.yml) builds a new daily edition at 12:17 UTC and publishes it to the `gh-pages` branch (with `CNAME` set to `hn.ycwang.me`) while preserving previous editions.
 
 1. Push to a public GitHub repository.
 2. Run **Actions → Daily Paper HN Edition → Run workflow** once (or wait for the next scheduled run).
