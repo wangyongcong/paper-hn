@@ -28,13 +28,14 @@ Fetch fresh stories from Hacker News (bypassing the local cache):
 yarn generate:fresh
 ```
 
-Re-layout saved editions without fetching (defaults to the latest edition; supports `--date`, `--from`/`--to`, or `--days`):
+Re-layout saved editions without fetching (defaults to the latest edition; supports `--date`, `--from`/`--to`, `--days`, and optional `--reextract` to refresh article previews while keeping the saved HN lineup):
 
 ```bash
 yarn rebuild
 yarn rebuild --date 2026-12-04
 yarn rebuild --from 2026-12-01 --to 2026-12-04
 yarn rebuild --days 7
+yarn rebuild --days 3 --reextract
 ```
 
 Automatically regenerate as you edit:
@@ -46,7 +47,7 @@ yarn run watch
 ## Automatic Daily Publishing (GitHub Pages)
 
 - [`.github/workflows/daily-edition.yml`](.github/workflows/daily-edition.yml) builds a new daily edition at 7:07 AM `America/Chicago` (CST/CDT) and publishes it to the `gh-pages` branch (with `CNAME` set to `hn.ycwang.me`) along with a compact companion snapshot (`data/YYYY-MM-DD.json`) while preserving previous editions.
-- [`.github/workflows/rebuild-style.yml`](.github/workflows/rebuild-style.yml) is manually triggered via **Actions → Rebuild Paper HN Style** to re-render **only the latest edition by default** (or a chosen date / day period) from its saved snapshot (falling back to existing HTML if no JSON snapshot exists yet) **without fetching**.
+- [`.github/workflows/rebuild-style.yml`](.github/workflows/rebuild-style.yml) is manually triggered via **Actions → Rebuild Paper HN Style** to re-render **only the latest edition by default** (or a chosen date / day period) from its saved snapshot (falling back to existing HTML if no JSON snapshot exists yet) **without fetching**, with an optional `reextract` checkbox to re-extract article previews while keeping the exact saved HN lineup.
 
 1. Push to a public GitHub repository.
 2. Run **Actions → Daily Paper HN Edition → Run workflow** once (or wait for the next scheduled run).

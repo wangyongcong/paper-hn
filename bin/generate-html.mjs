@@ -40,6 +40,7 @@ function parseArgs(argv) {
 		outDir: '.',
 		refresh: process.env.REFRESH === '1' || process.env.REFRESH === 'true',
 		rebuild: false,
+		reextract: false,
 		date: null,
 		from: null,
 		to: null,
@@ -51,6 +52,9 @@ function parseArgs(argv) {
 		if (arg === '--refresh') {
 			opts.refresh = true
 		} else if (arg === '--rebuild') {
+			opts.rebuild = true
+		} else if (arg === '--reextract') {
+			opts.reextract = true
 			opts.rebuild = true
 		} else if (arg === '--out' && argv[i + 1]) {
 			opts.outDir = argv[++i]
@@ -101,8 +105,21 @@ function shiftDateKey(dateKey, deltaDays) {
 function shortenExcerpt(paragraph, limit = 210) {
 	if (paragraph.length <= limit) return paragraph
 
-	const sentence = paragraph.match(new RegExp(`^.{55,${limit}}[.!?](?=\\s|$)`, 'su'))
-	if (sentence) return sentence[0]
+	const slice = paragraph.slice(0, limit + 1)
+	const rx = /[.!?][)"”’'\]]*(?=\s|$)/g
+	let bestEnd = -1
+	let match
+	while ((match = rx.exec(slice)) !== null) {
+		const end = match.index + match[0].length
+		if (end < 55 || end > limit) continue
+		const candidate = paragraph.slice(0, end)
+		const openParens = (candidate.match(/\(/g) || []).length
+		const closeParens = (candidate.match(/\)/g) || []).length
+		if (openParens === closeParens) {
+			bestEnd = end
+		}
+	}
+	if (bestEnd > 0) return paragraph.slice(0, bestEnd)
 
 	return paragraph.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…'
 }
@@ -311,7 +328,11 @@ function parsePositiveInt(raw) {
 
 function extractStoryFromElement($, $el, isLead = false) {
 	const $link = $el.find('.story-title .story-link').first()
-	const title = $link.text().trim()
+	const rawTitle = $link.text().trim()
+	const tag = $el.find('.story-meta .story-tag').first().text().trim()
+	const title = tag && rawTitle && !new RegExp(`^${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:`, 'i').test(rawTitle)
+		? `${tag}: ${rawTitle}`
+		: rawTitle
 	const url = $link.attr('href') || ''
 	if (!title && !url) return null
 
@@ -397,6 +418,107 @@ function selectTargetEditions(availableEditions, opts) {
 	return [latestKey]
 }
 
+async function reextractSnapshotStories(stories, opts) {
+	await fs.ensureDir('cache/hn/item')
+	await fs.ensureDir('cache/url')
+	await fs.ensureDir('cache/img-meta')
+
+	const updatedStories = []
+	for (const raw of stories) {
+		const story = { ...raw }
+		const isHnItemUrl = typeof story.url === 'string' && /^https?:\/\/news\.ycombinator\.com\/item\?id=\d+/i.test(story.url)
+		let recoveredFromHn = false
+		let recoveredItemText = ''
+
+		if ((isHnItemUrl || story.domain === 'news.ycombinator.com') && Number.isInteger(story.id) && story.id > 0) {
+			try {
+				const item = await getitem(story.id, { refresh: opts.refresh })
+				const recoveredExternal = parseExternalUrl(item?.url)
+				if (recoveredExternal) {
+					story.url = recoveredExternal.url
+					story.domain = psl.parse(recoveredExternal.parsed.hostname).domain || recoveredExternal.parsed.hostname.replace(/^www\./i, '')
+					recoveredFromHn = true
+					recoveredItemText = item.text || ''
+				}
+			} catch (error) {
+				console.warn(`Could not check HN item ${story.id}: ${error.message}`)
+			}
+		}
+
+		const external = parseExternalUrl(story.url)
+		if (external && !(story.domain === 'news.ycombinator.com' && !recoveredFromHn)) {
+			story.url = external.url
+			story.domain = psl.parse(external.parsed.hostname).domain || external.parsed.hostname.replace(/^www\./i, '')
+			try {
+				const info = await page_info(story.url)
+				const hasExtractedText = Boolean(info.paragraph || (Array.isArray(info.paragraphs) && info.paragraphs.length))
+				if (hasExtractedText) {
+					story.paragraph = info.paragraph || ''
+					story.deck = info.deck || ''
+					story.bodyParagraphs = info.paragraphs || []
+					delete story.leadParagraphs
+				} else if (recoveredFromHn) {
+					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true })
+					story.paragraph = proseParts[0] || ''
+					story.deck = ''
+					story.bodyParagraphs = proseParts.slice(1)
+					delete story.leadParagraphs
+				}
+				if (info.image) {
+					if (info.image !== story.image) {
+						story.imageWidth = info.imageWidth || null
+						story.imageHeight = info.imageHeight || null
+					} else {
+						story.imageWidth = story.imageWidth || info.imageWidth || null
+						story.imageHeight = story.imageHeight || info.imageHeight || null
+					}
+					story.image = info.image
+				} else if (recoveredFromHn) {
+					story.image = false
+					story.imageWidth = null
+					story.imageHeight = null
+				}
+			} catch (error) {
+				console.warn(`Could not re-extract article preview for ${story.url}: ${error.message}`)
+				if (recoveredFromHn) {
+					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true })
+					story.paragraph = proseParts[0] || ''
+					story.deck = ''
+					story.bodyParagraphs = proseParts.slice(1)
+					delete story.leadParagraphs
+					story.image = false
+					story.imageWidth = null
+					story.imageHeight = null
+				}
+			}
+		}
+
+		updatedStories.push(story)
+	}
+
+	const uniqueImageUrls = [...new Set(
+		updatedStories
+			.filter(s => s.image && !(Number.isInteger(s.imageWidth) && s.imageWidth > 0 && Number.isInteger(s.imageHeight) && s.imageHeight > 0))
+			.map(s => s.image),
+	)]
+	if (uniqueImageUrls.length) {
+		const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
+			const dims = await probeImageDimensions(imageUrl, { refresh: opts.refresh })
+			return [imageUrl, dims]
+		})))
+		for (const story of updatedStories) {
+			if (!story.image) continue
+			const dims = probedDims.get(story.image)
+			if (dims) {
+				story.imageWidth = dims.width
+				story.imageHeight = dims.height
+			}
+		}
+	}
+
+	return updatedStories
+}
+
 async function rebuildFromSnapshots(opts) {
 	const dataDir = path.join(opts.outDir, 'data')
 	const editionsDir = path.join(opts.outDir, 'editions')
@@ -466,6 +588,11 @@ async function rebuildFromSnapshots(opts) {
 			fromHtmlCount++
 		}
 
+		if (opts.reextract) {
+			stories = await reextractSnapshotStories(stories, opts)
+			await fs.writeJson(snapshotPath, buildEditionSnapshot(editionKey, stories, jobs))
+		}
+
 		const editionDate = new Date(`${editionKey}T12:00:00Z`)
 		const formattedStories = formatStoriesForRender(stories)
 		const baseData = {
@@ -496,6 +623,7 @@ async function rebuildFromSnapshots(opts) {
 	const sources = []
 	if (fromJsonCount) sources.push(`${fromJsonCount} from JSON`)
 	if (fromHtmlCount) sources.push(`${fromHtmlCount} from HTML fallback`)
+	if (opts.reextract) sources.push('re-extracted')
 	console.log(`Rebuilt ${targetKeys.length} edition(s) [${targetKeys.join(', ')}] (${sources.join(', ')}; latest: ${latestKey}) in ${path.resolve(opts.outDir)}`)
 }
 

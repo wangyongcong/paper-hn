@@ -39,6 +39,8 @@ mixin topStoryMedia(story, rank, loading, fetchPriority, art)
 		if (!kicker) {
 			if (/^Show HN:/i.test(story.title || '')) kicker = 'Show HN'
 			else if (/^Ask HN:/i.test(story.title || '')) kicker = 'Ask HN'
+			else if (/^Tell HN:/i.test(story.title || '')) kicker = 'Tell HN'
+			else if (/^Launch HN:/i.test(story.title || '')) kicker = 'Launch HN'
 			else if (/\.pdf(?:$|\?)/i.test(story.url || '') || /\[pdf\]/i.test(story.title || '')) kicker = 'Document'
 			else kicker = rank === 1 ? 'Lead Source' : 'Source'
 		}
@@ -165,6 +167,8 @@ mixin tier3Plate(story, rank, mode, isHidden, art)
 		} catch {}
 		if (/^Show HN:/i.test(titleText)) tagKind = 'Show HN'
 		else if (/^Ask HN:/i.test(titleText)) tagKind = 'Ask HN'
+		else if (/^Tell HN:/i.test(titleText)) tagKind = 'Tell HN'
+		else if (/^Launch HN:/i.test(titleText)) tagKind = 'Launch HN'
 		else if (/\.pdf(?:$|\?)/i.test(urlText) || /\[pdf\]/i.test(titleText)) tagKind = 'Document'
 		const figTag = `Fig. ${String(rank).padStart(2, '0')} · ${tagKind}`
 	a.tier3-plate(href=story.url class=mode === 'fill' ? 'is-filler' : 'is-media' data-auto-fill=mode === 'fill' ? 'true' : undefined hidden=Boolean(isHidden) tabindex='-1' aria-hidden='true')
@@ -315,6 +319,17 @@ mixin tier3Plate(story, rank, mode, isHidden, art)
 			if sourceLabel
 				span.tier3-plate-source=sourceLabel
 
+mixin storyMeta(story, tag)
+	- const c = story.descendants
+	- const discussionLabel = Number.isInteger(c) && c >= 0 ? c.toLocaleString('en-US') + (c === 1 ? ' comment' : ' comments') : 'HN discussion'
+	p.story-meta
+		if tag
+			span.story-tag=tag
+		if story.domain
+			span.story-source=story.domain
+			span(aria-hidden='true') ·
+		a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=discussionLabel+' for '+story.title)=discussionLabel
+
 html(lang="en")
 	- const resolvedBase = typeof basePath === 'string' ? basePath : '.'
 	- const allEditions = Array.isArray(editions) && editions.length ? editions : (editionKey ? [editionKey] : [])
@@ -334,12 +349,29 @@ html(lang="en")
 	- // imageless columns stay balanced with neighboring photo cards (~300-340px).
 	- const shortenStacked = (text, limit = 150) => {
 	-   if (!text || text.length <= limit) return text
-	-   const sentence = text.match(new RegExp(`^.{50,${limit}}[.!?](?=\\s|$)`, 'su'))
-	-   if (sentence) return sentence[0]
+	-   const slice = text.slice(0, limit + 1)
+	-   const rx = /[.!?][)"”’'\]]*(?=\s|$)/g
+	-   let bestEnd = -1
+	-   let match
+	-   while ((match = rx.exec(slice)) !== null) {
+	-     const end = match.index + match[0].length
+	-     if (end < 50 || end > limit) continue
+	-     const candidate = text.slice(0, end)
+	-     if ((candidate.match(/\(/g) || []).length === (candidate.match(/\)/g) || []).length) bestEnd = end
+	-   }
+	-   if (bestEnd > 0) return text.slice(0, bestEnd)
 	-   return text.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…'
 	- }
+	- const hnTagMap = { 'show hn': 'Show HN', 'ask hn': 'Ask HN', 'tell hn': 'Tell HN', 'launch hn': 'Launch HN' }
+	- const splitStoryTitle = (rawTitle) => {
+	-   const title = String(rawTitle || '').trim()
+	-   const match = title.match(/^(Show HN|Ask HN|Tell HN|Launch HN)\s*:\s*(.+)$/i)
+	-   if (!match) return { tag: '', title }
+	-   const tag = hnTagMap[match[1].toLowerCase().replace(/\s+/g, ' ')] || match[1]
+	-   return { tag, title: match[2].trim() }
+	- }
 	- const estimateStackedHeight = (story) => {
-	-   const titleLines = Math.max(1, Math.ceil((story.title || '').length / 30))
+	-   const titleLines = Math.max(1, Math.ceil(splitStoryTitle(story.title).title.length / 30))
 	-   const excerpt = story.paragraph ? shortenStacked(story.paragraph) : ''
 	-   const excerptLines = excerpt ? Math.ceil(excerpt.length / 38) : 0
 	-   return titleLines * 21 + 26 + (excerptLines ? excerptLines * 21 + 8 : 0)
@@ -492,7 +524,6 @@ html(lang="en")
 			}
 		})
 		const tier3ArtMap = assignUniqueArt(tier3ArtItems, 6, cardPalette.length)
-	- const fmtDiscussion = (story) => { const c = story.descendants; return Number.isInteger(c) && c >= 0 ? c.toLocaleString('en-US') + (c === 1 ? ' comment' : ' comments') : 'HN discussion' }
 	- const fmtShortKey = (key) => { const d = new Date(key + 'T12:00:00Z'); return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) }
 	head
 		title=editionKey ? `Paper HN — ${editionKey}` : 'Paper HN'
@@ -847,14 +878,27 @@ html(lang="en")
 			.story-meta {
 				display: flex;
 				flex-wrap: wrap;
-				align-items: baseline;
-				gap: 0.15rem 0.45rem;
+				align-items: center;
+				gap: 0.2rem 0.45rem;
 				margin: 0 0 0.55rem;
 				font: 0.8125rem/1.35 var(--font-sans);
 				color: var(--ink-muted);
 			}
 			.story-meta:last-child {
 				margin-bottom: 0;
+			}
+			.story-tag {
+				display: inline-block;
+				font-size: 0.625rem;
+				font-weight: 700;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--ink);
+				border: 1px solid var(--rule);
+				border-radius: 2px;
+				padding: 0 0.32rem;
+				line-height: 1.45;
+				white-space: nowrap;
 			}
 			.story-meta .discussion {
 				text-decoration: underline;
@@ -1238,6 +1282,10 @@ html(lang="en")
 				margin-bottom: 0;
 				font-size: 0.76rem;
 			}
+			.brief-item .story-tag {
+				font-size: 0.58rem;
+				padding: 0 0.28rem;
+			}
 
 			.sidebar-panel {
 				grid-column: span 3;
@@ -1472,16 +1520,13 @@ html(lang="en")
 				if bannerStories.length
 					section.band.band-banner(aria-label='Front page lead stories')
 						- const lead = bannerStories[0]
+						- const leadHeading = splitStoryTitle(lead.title)
 						article.story.story-lead
 							h2.story-title
-								a.story-link(href=lead.url)=lead.title
+								a.story-link(href=lead.url)=leadHeading.title
 							.lead-body
 								.lead-copy
-									p.story-meta
-										if lead.domain
-											span.story-source=lead.domain
-											span(aria-hidden='true') ·
-										a.discussion(href='https://news.ycombinator.com/item?id='+lead.id aria-label=fmtDiscussion(lead)+' for '+lead.title)=fmtDiscussion(lead)
+									+storyMeta(lead, leadHeading.tag)
 									if lead.deck
 										p.lead-deck=lead.deck
 									if lead.leadParagraphs && lead.leadParagraphs.length
@@ -1492,30 +1537,24 @@ html(lang="en")
 								+topStoryMedia(lead, 1, 'eager', lead.id === priorityStoryId ? 'high' : undefined, topArtMap.get(0))
 						if bannerStories[1]
 							- const colead = bannerStories[1]
+							- const coleadHeading = splitStoryTitle(colead.title)
 							article.story.story-colead.story-card(class=isPortraitImage(colead) ? 'is-portrait' : undefined)
 								+topStoryMedia(colead, 2, 'eager', colead.id === priorityStoryId ? 'high' : undefined, topArtMap.get(1))
 								h2.story-title
-									a.story-link(href=colead.url)=colead.title
-								p.story-meta
-									if colead.domain
-										span.story-source=colead.domain
-										span(aria-hidden='true') ·
-									a.discussion(href='https://news.ycombinator.com/item?id='+colead.id aria-label=fmtDiscussion(colead)+' for '+colead.title)=fmtDiscussion(colead)
+									a.story-link(href=colead.url)=coleadHeading.title
+								+storyMeta(colead, coleadHeading.tag)
 								if colead.paragraph
 									p.story-excerpt=colead.paragraph
 
 				if featureStories.length
 					section.band.band-features(aria-label='Featured stories')
 						for story, idx in featureStories
+							- const storyHeading = splitStoryTitle(story.title)
 							article.story.story-feature.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
 								+topStoryMedia(story, idx + 3, 'eager', story.id === priorityStoryId ? 'high' : undefined, topArtMap.get(idx + 2))
 								h2.story-title
-									a.story-link(href=story.url)=story.title
-								p.story-meta
-									if story.domain
-										span.story-source=story.domain
-										span(aria-hidden='true') ·
-									a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+									a.story-link(href=story.url)=storyHeading.title
+								+storyMeta(story, storyHeading.tag)
 								if story.paragraph
 									p.story-excerpt=story.paragraph
 
@@ -1527,21 +1566,19 @@ html(lang="en")
 									for story, sIdx in slot.stories
 										- const isLastInStack = sIdx === slot.stories.length - 1
 										- const rank = slot.indices[sIdx] + 6
+										- const storyHeading = splitStoryTitle(story.title)
 										article.story.story-stacked
 											if isLastInStack
 												+tier3Plate(story, rank, 'fill', true, tier3ArtMap.get(slotIdx))
 											h2.story-title
-												a.story-link(href=story.url)=story.title
-											p.story-meta
-												if story.domain
-													span.story-source=story.domain
-													span(aria-hidden='true') ·
-												a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+												a.story-link(href=story.url)=storyHeading.title
+											+storyMeta(story, storyHeading.tag)
 											if story.paragraph
 												p.story-excerpt=shortenStacked(story.paragraph)
 							else
 								- const story = slot.stories[0]
 								- const rank = slot.indices[0] + 6
+								- const storyHeading = splitStoryTitle(story.title)
 								- const hasDims = Number.isInteger(story.imageWidth) && Number.isInteger(story.imageHeight) && story.imageWidth > 0 && story.imageHeight > 0
 								- const imgStyle = hasDims ? `--img-w:${story.imageWidth};--img-h:${story.imageHeight}` : undefined
 								article.story.story-standard.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
@@ -1550,12 +1587,8 @@ html(lang="en")
 										a.story-media(href=story.url tabindex='-1' aria-hidden='true')
 											img(src=story.image alt='' width=hasDims ? story.imageWidth : undefined height=hasDims ? story.imageHeight : undefined style=imgStyle loading='lazy' decoding='async' onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();")
 									h2.story-title
-										a.story-link(href=story.url)=story.title
-									p.story-meta
-										if story.domain
-											span.story-source=story.domain
-											span(aria-hidden='true') ·
-										a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+										a.story-link(href=story.url)=storyHeading.title
+									+storyMeta(story, storyHeading.tag)
 									if story.paragraph
 										p.story-excerpt=story.paragraph
 
@@ -1565,14 +1598,11 @@ html(lang="en")
 							h3.kicker News in Brief
 							.briefs-grid
 								for story in briefStories
+									- const storyHeading = splitStoryTitle(story.title)
 									article.story.brief-item
 										h2.story-title
-											a.story-link(href=story.url)=story.title
-										p.story-meta
-											if story.domain
-												span.story-source=story.domain
-												span(aria-hidden='true') ·
-											a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=fmtDiscussion(story)+' for '+story.title)=fmtDiscussion(story)
+											a.story-link(href=story.url)=storyHeading.title
+										+storyMeta(story, storyHeading.tag)
 					aside.sidebar-panel(style=!briefStories.length ? 'grid-column: span 12; border-left: none; padding-left: 0;' : undefined)
 						if jobs.length
 							.classifieds-box

@@ -23,6 +23,11 @@ on:
         required: false
         default: ''
         type: string
+      reextract:
+        description: 'Re-extract article digests & images for saved stories (keeps the exact HN lineup)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -65,6 +70,7 @@ jobs:
           FROM_DATE: ${{ github.event.inputs.from || '' }}
           TO_DATE: ${{ github.event.inputs.to || '' }}
           LAST_DAYS: ${{ github.event.inputs.days || '' }}
+          REEXTRACT: ${{ github.event.inputs.reextract }}
         run: |
           if [ ! -d dist ]; then
             exit 0
@@ -82,6 +88,9 @@ jobs:
           if [ -n "$LAST_DAYS" ]; then
             ARGS+=(--days "$LAST_DAYS")
           fi
+          if [ "$REEXTRACT" = "true" ]; then
+            ARGS+=(--reextract)
+          fi
           node ./bin/generate-html.mjs "${ARGS[@]}"
           touch dist/.nojekyll
           printf 'hn.ycwang.me\n' > dist/CNAME
@@ -92,6 +101,7 @@ jobs:
           FROM_DATE: ${{ github.event.inputs.from || '' }}
           TO_DATE: ${{ github.event.inputs.to || '' }}
           LAST_DAYS: ${{ github.event.inputs.days || '' }}
+          REEXTRACT: ${{ github.event.inputs.reextract }}
         run: |
           if [ ! -d dist/.git ]; then
             exit 0
@@ -109,7 +119,11 @@ jobs:
             else
               SCOPE="$(node -p "JSON.parse(require('fs').readFileSync('dist/editions.json', 'utf8')).latest")"
             fi
-            git -C dist commit -m "Rebuild style (${SCOPE})"
+            if [ "$REEXTRACT" = "true" ]; then
+              git -C dist commit -m "Rebuild & re-extract (${SCOPE})"
+            else
+              git -C dist commit -m "Rebuild style (${SCOPE})"
+            fi
             git -C dist push origin gh-pages
           else
             echo "No style changes to publish."
