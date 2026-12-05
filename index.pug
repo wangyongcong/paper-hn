@@ -6,7 +6,7 @@ mixin hnMark(className)
 		rect(x='7.5' y='7.5' width='49' height='49' fill='none' stroke='#171614' stroke-width='1.2')
 		path(fill='#171614' d='M10.92 41.17 L10.92 39.35 L14.67 39.15 L16.43 39.15 L20.18 39.35 L20.18 41.17 Z M13.10 41.17 Q13.13 39.77 13.14 38.37 Q13.16 36.97 13.16 35.56 Q13.16 34.14 13.16 32.74 L13.16 31.20 Q13.16 29.77 13.16 28.37 Q13.16 26.97 13.14 25.56 Q13.13 24.15 13.10 22.77 L18.11 22.77 Q18.11 24.17 18.10 25.62 Q18.08 27.06 18.08 28.50 Q18.08 29.94 18.08 31.40 L18.08 32.41 Q18.08 33.89 18.08 35.36 Q18.08 36.83 18.10 38.27 Q18.11 39.71 18.11 41.17 Z M15.76 32.71 L15.76 30.84 L26.82 30.84 L26.82 32.71 Z M22.40 41.17 L22.40 39.35 L26.09 39.15 L27.86 39.15 L31.66 39.35 L31.66 41.17 Z M24.44 41.17 Q24.47 39.74 24.48 38.30 Q24.50 36.86 24.50 35.39 Q24.50 33.92 24.50 32.41 L24.50 31.40 Q24.50 29.94 24.50 28.50 Q24.50 27.06 24.48 25.63 Q24.47 24.20 24.44 22.77 L29.45 22.77 Q29.45 24.15 29.44 25.56 Q29.42 26.97 29.42 28.37 Q29.42 29.77 29.42 31.20 L29.42 32.74 Q29.42 34.14 29.42 35.54 Q29.42 36.94 29.44 38.34 Q29.45 39.74 29.45 41.17 Z M10.92 24.57 L10.92 22.77 L20.18 22.77 L20.18 24.57 L16.43 24.79 L14.67 24.79 Z M22.40 24.57 L22.40 22.77 L31.66 22.77 L31.66 24.57 L27.86 24.79 L26.09 24.79 Z M33.76 41.17 L33.76 39.35 L36.68 39.15 L37.74 39.15 L41.10 39.35 L41.10 41.17 Z M36.14 41.17 L36.14 23.64 L37.77 23.64 L38.13 32.74 L38.13 41.17 Z M45.75 24.57 L45.75 22.77 L53.08 22.77 L53.08 24.57 L50.26 24.79 L49.22 24.79 Z M47.62 41.23 L37.85 26.25 L37.15 26.25 L36.42 24.68 L33.99 24.59 L33.99 22.77 L40.79 22.77 L49.08 35.49 L49.02 35.57 L48.74 30.28 L48.74 22.77 L50.73 22.77 L50.73 41.23 Z')
 
-mixin topStoryMedia(story, rank, loading, fetchPriority)
+mixin topStoryMedia(story, rank, loading, fetchPriority, art)
 	-
 		const seedStr = `${story.domain || ''}|${story.id || ''}|${story.title || ''}`
 		let hash = 2166136261
@@ -16,8 +16,8 @@ mixin topStoryMedia(story, rank, loading, fetchPriority)
 		}
 		hash = hash >>> 0
 		const palette = ['#233d54', '#7a2e25', '#244a3c', '#755320', '#4a3450']
-		const accent = palette[hash % palette.length]
-		const variant = (hash >>> 3) % 6
+		const accent = art?.accent || palette[hash % palette.length]
+		const variant = Number.isInteger(art?.variant) ? art.variant : ((hash >>> 3) % 6)
 		let host = story.domain || ''
 		let pathHint = ''
 		try {
@@ -134,7 +134,7 @@ mixin topStoryMedia(story, rank, loading, fetchPriority)
 		a.story-media(href=story.url tabindex='-1' aria-hidden='true')
 			img(src=story.image alt='' width=hasDims ? story.imageWidth : undefined height=hasDims ? story.imageHeight : undefined style=imgStyle loading=loading decoding=imgDecoding fetchpriority=fetchPriority onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();")
 
-mixin tier3Plate(story, rank, mode, isHidden)
+mixin tier3Plate(story, rank, mode, isHidden, art)
 	-
 		const seedStr = `t3|${story.domain || ''}|${story.id || ''}|${story.title || ''}`
 		let hash = 2166136261
@@ -144,12 +144,12 @@ mixin tier3Plate(story, rank, mode, isHidden)
 		}
 		hash = hash >>> 0
 		const palette = ['#233d54', '#7a2e25', '#244a3c', '#755320', '#4a3450']
-		const accent = palette[hash % palette.length]
+		const accent = art?.accent || palette[hash % palette.length]
 		const titleText = story.title || ''
 		const urlText = story.url || ''
 		const isTrendStory = /\b(trends?|charts?|graphs?|benchmarks?|metrics?|stats|statistics|market|revenue|economy|gdp|wealth|index|survey|poll|percent|growth|decline)\b/i.test(`${titleText} ${urlText}`)
-		const variant = isTrendStory ? 0 : ((hash >>> 3) % 6)
-		const subVariant = (hash >>> 6) % 2
+		const variant = Number.isInteger(art?.variant) ? art.variant : (isTrendStory ? 0 : ((hash >>> 3) % 6))
+		const subVariant = Number.isInteger(art?.subVariant) ? art.subVariant : ((hash >>> 6) % 2)
 		const motifLabels = ['Chart', 'Schematic', 'Atlas', 'Specimen', 'Signal', 'Dial']
 		let sourceLabel = story.domain || ''
 		let tagKind = motifLabels[variant]
@@ -396,6 +396,102 @@ html(lang="en")
 	- }
 	- const standardIndexSet = new Set(standardSlots.flatMap(slot => slot.indices))
 	- const briefStories = restPool.filter((_, idx) => !standardIndexSet.has(idx))
+	-
+		const cardPalette = ['#233d54', '#7a2e25', '#244a3c', '#755320', '#4a3450']
+		const hashCardSeed = (str) => {
+			let h = 2166136261
+			for (let i = 0; i < str.length; i++) {
+				h ^= str.charCodeAt(i)
+				h = Math.imul(h, 16777619)
+			}
+			return h >>> 0
+		}
+		const isTrendHeadline = (story) => /\b(trends?|charts?|graphs?|benchmarks?|metrics?|stats|statistics|market|revenue|economy|gdp|wealth|index|survey|poll|percent|growth|decline)\b/i.test(`${story.title || ''} ${story.url || ''}`)
+		const assignUniqueArt = (items, variantCount, accentCount) => {
+			const variantCounts = Array(variantCount).fill(0)
+			const accentCounts = Array(accentCount).fill(0)
+			const subVariantCounts = new Map()
+			const usedPairs = new Set()
+			const assignments = new Map()
+			let prevVariant = -1
+			let prevAccent = -1
+
+			const ordered = [...items].sort((a, b) => (a.priority - b.priority) || (a.order - b.order))
+			for (const item of ordered) {
+				const h = hashCardSeed(item.seed)
+				const prefVariant = item.preferredVariant != null ? item.preferredVariant : ((h >>> 3) % variantCount)
+				const prefAccent = h % accentCount
+
+				let bestVariant = prefVariant
+				let bestVariantScore = Infinity
+				for (let step = 0; step < variantCount; step++) {
+					const v = (prefVariant + step) % variantCount
+					let hasFreePair = false
+					for (let a = 0; a < accentCount; a++) {
+						if (!usedPairs.has(`${v}:${a}`)) {
+							hasFreePair = true
+							break
+						}
+					}
+					const score = (hasFreePair ? 0 : 1000) + variantCounts[v] * 100 + (v === prevVariant ? 10 : 0)
+					if (score < bestVariantScore) {
+						bestVariantScore = score
+						bestVariant = v
+					}
+				}
+
+				let bestAccent = prefAccent
+				let bestAccentScore = Infinity
+				for (let step = 0; step < accentCount; step++) {
+					const a = (prefAccent + step) % accentCount
+					const score = (usedPairs.has(`${bestVariant}:${a}`) ? 1000 : 0) + accentCounts[a] * 100 + (a === prevAccent ? 10 : 0)
+					if (score < bestAccentScore) {
+						bestAccentScore = score
+						bestAccent = a
+					}
+				}
+
+				const c0 = subVariantCounts.get(`${bestVariant}:0`) || 0
+				const c1 = subVariantCounts.get(`${bestVariant}:1`) || 0
+				let subVariant = (h >>> 6) % 2
+				if (c0 < c1) subVariant = 0
+				else if (c1 < c0) subVariant = 1
+
+				variantCounts[bestVariant]++
+				accentCounts[bestAccent]++
+				subVariantCounts.set(`${bestVariant}:${subVariant}`, (subVariantCounts.get(`${bestVariant}:${subVariant}`) || 0) + 1)
+				usedPairs.add(`${bestVariant}:${bestAccent}`)
+				prevVariant = bestVariant
+				prevAccent = bestAccent
+
+				assignments.set(item.key, {
+					variant: bestVariant,
+					accent: cardPalette[bestAccent],
+					subVariant,
+				})
+			}
+			return assignments
+		}
+		const topArtItems = [...bannerStories, ...featureStories].map((story, idx) => ({
+			key: idx,
+			order: idx,
+			priority: story.image ? 1 : 0,
+			seed: `${story.domain || ''}|${story.id || ''}|${story.title || ''}`,
+			preferredVariant: null,
+		}))
+		const topArtMap = assignUniqueArt(topArtItems, 6, cardPalette.length)
+		const tier3ArtItems = standardSlots.map((slot, slotIdx) => {
+			const isMultiStack = slot.type === 'stack' && slot.stories.length > 1
+			const story = isMultiStack ? slot.stories[slot.stories.length - 1] : slot.stories[0]
+			return {
+				key: slotIdx,
+				order: slotIdx,
+				priority: isMultiStack || !story.image ? 0 : 1,
+				seed: `t3|${story.domain || ''}|${story.id || ''}|${story.title || ''}`,
+				preferredVariant: isTrendHeadline(story) ? 0 : null,
+			}
+		})
+		const tier3ArtMap = assignUniqueArt(tier3ArtItems, 6, cardPalette.length)
 	- const fmtDiscussion = (story) => { const c = story.descendants; return Number.isInteger(c) && c >= 0 ? c.toLocaleString('en-US') + (c === 1 ? ' comment' : ' comments') : 'HN discussion' }
 	- const fmtShortKey = (key) => { const d = new Date(key + 'T12:00:00Z'); return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) }
 	head
@@ -1353,11 +1449,11 @@ html(lang="en")
 											p.story-excerpt=para
 									else if lead.paragraph
 										p.story-excerpt=lead.paragraph
-								+topStoryMedia(lead, 1, 'eager', lead.id === priorityStoryId ? 'high' : undefined)
+								+topStoryMedia(lead, 1, 'eager', lead.id === priorityStoryId ? 'high' : undefined, topArtMap.get(0))
 						if bannerStories[1]
 							- const colead = bannerStories[1]
 							article.story.story-colead.story-card(class=isPortraitImage(colead) ? 'is-portrait' : undefined)
-								+topStoryMedia(colead, 2, 'eager', colead.id === priorityStoryId ? 'high' : undefined)
+								+topStoryMedia(colead, 2, 'eager', colead.id === priorityStoryId ? 'high' : undefined, topArtMap.get(1))
 								h2.story-title
 									a.story-link(href=colead.url)=colead.title
 								p.story-meta
@@ -1372,7 +1468,7 @@ html(lang="en")
 					section.band.band-features(aria-label='Featured stories')
 						for story, idx in featureStories
 							article.story.story-feature.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
-								+topStoryMedia(story, idx + 3, 'eager', story.id === priorityStoryId ? 'high' : undefined)
+								+topStoryMedia(story, idx + 3, 'eager', story.id === priorityStoryId ? 'high' : undefined, topArtMap.get(idx + 2))
 								h2.story-title
 									a.story-link(href=story.url)=story.title
 								p.story-meta
@@ -1385,7 +1481,7 @@ html(lang="en")
 
 				if standardSlots.length
 					section.band.band-standard(aria-label='Front page stories')
-						for slot in standardSlots
+						for slot, slotIdx in standardSlots
 							if slot.type === 'stack' && slot.stories.length > 1
 								.story-standard.story-stack
 									for story, sIdx in slot.stories
@@ -1393,7 +1489,7 @@ html(lang="en")
 										- const rank = slot.indices[sIdx] + 6
 										article.story.story-stacked
 											if isLastInStack
-												+tier3Plate(story, rank, 'fill', true)
+												+tier3Plate(story, rank, 'fill', true, tier3ArtMap.get(slotIdx))
 											h2.story-title
 												a.story-link(href=story.url)=story.title
 											p.story-meta
@@ -1409,7 +1505,7 @@ html(lang="en")
 								- const hasDims = Number.isInteger(story.imageWidth) && Number.isInteger(story.imageHeight) && story.imageWidth > 0 && story.imageHeight > 0
 								- const imgStyle = hasDims ? `--img-w:${story.imageWidth};--img-h:${story.imageHeight}` : undefined
 								article.story.story-standard.story-card(class=isPortraitImage(story) ? 'is-portrait' : undefined)
-									+tier3Plate(story, rank, 'media', Boolean(story.image))
+									+tier3Plate(story, rank, 'media', Boolean(story.image), tier3ArtMap.get(slotIdx))
 									if story.image
 										a.story-media(href=story.url tabindex='-1' aria-hidden='true')
 											img(src=story.image alt='' width=hasDims ? story.imageWidth : undefined height=hasDims ? story.imageHeight : undefined style=imgStyle loading='lazy' decoding='async' onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();")

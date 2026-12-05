@@ -180,9 +180,59 @@ function serializeStoryForSnapshot(story) {
 	return out
 }
 
+function normalizeImageKey(imageUrl) {
+	if (typeof imageUrl !== 'string') return ''
+	const trimmed = imageUrl.trim()
+	if (!trimmed) return ''
+	try {
+		const parsed = new URL(trimmed)
+		parsed.hash = ''
+		return parsed.toString()
+	} catch {
+		return trimmed.split('#')[0]
+	}
+}
+
+function parseExternalUrl(rawUrl) {
+	if (typeof rawUrl !== 'string') return null
+	const trimmed = rawUrl.trim()
+	if (!trimmed) return null
+	try {
+		const parsed = new URL(trimmed)
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
+		return { url: trimmed, parsed }
+	} catch {
+		return null
+	}
+}
+
+function extractHnTextParts(htmlText, { skipBareUrls = false } = {}) {
+	if (typeof htmlText !== 'string' || !htmlText.trim()) return []
+	return htmlText
+		.split(/<p>/i)
+		.map(p => html2text(p).replace(/\s+/g, ' ').trim())
+		.filter(p => {
+			if (!p) return false
+			if (!skipBareUrls) return true
+			const prose = p.replace(/https?:\/\/\S+/gi, '').trim()
+			return prose.length >= 25
+		})
+}
+
 function formatStoriesForRender(rawStories) {
+	const seenImages = new Set()
 	return rawStories.map((raw, index) => {
 		const story = { ...raw }
+		const imageKey = normalizeImageKey(story.image)
+		if (imageKey) {
+			if (seenImages.has(imageKey)) {
+				story.image = false
+				story.imageWidth = null
+				story.imageHeight = null
+			} else {
+				seenImages.add(imageKey)
+			}
+		}
 		const paragraph = typeof story.paragraph === 'string' ? story.paragraph.trim() : ''
 		const deck = typeof story.deck === 'string' ? story.deck.trim() : ''
 		const bodyParagraphs = Array.isArray(story.bodyParagraphs)
@@ -460,10 +510,11 @@ async function rebuildFromSnapshots(opts) {
 	for (const storyid of (await hnget(opts.feed, hnOpts)).slice(0, 30)) {
 		const story = await getitem(storyid, hnOpts)
 		if (!story || story.type !== 'story') continue // Filter out jobs/deleted
-		if (story.text || !story.url) { // Self post
+		const external = parseExternalUrl(story.url)
+		if (!external) { // Self post
 			story.url = 'https://news.ycombinator.com/item?id='+story.id
 			story.domain = 'news.ycombinator.com'
-			const rawParts = story.text ? story.text.split('<p>').map(p => html2text(p).trim()).filter(Boolean) : []
+			const rawParts = extractHnTextParts(story.text)
 			story.paragraph = rawParts[0] || ''
 			story.deck = ''
 			story.bodyParagraphs = rawParts.slice(1)
@@ -471,7 +522,8 @@ async function rebuildFromSnapshots(opts) {
 			story.imageWidth = null
 			story.imageHeight = null
 		} else {
-			story.domain = psl.parse(new URL(story.url).hostname).domain
+			story.url = external.url
+			story.domain = psl.parse(external.parsed.hostname).domain || external.parsed.hostname.replace(/^www\./i, '')
 			const info = await page_info(story.url).catch(error => {
 				console.warn(`Could not load article preview for ${story.url}: ${error.message}`)
 				return {}
@@ -479,7 +531,14 @@ async function rebuildFromSnapshots(opts) {
 			story.paragraph = info.paragraph || ''
 			story.deck = info.deck || ''
 			story.bodyParagraphs = info.paragraphs || []
-			story.image = info.image
+			if (!story.paragraph && !story.bodyParagraphs.length && story.text) {
+				const proseParts = extractHnTextParts(story.text, { skipBareUrls: true })
+				if (proseParts.length) {
+					story.paragraph = proseParts[0]
+					story.bodyParagraphs = proseParts.slice(1)
+				}
+			}
+			story.image = info.image || false
 			story.imageWidth = info.imageWidth || null
 			story.imageHeight = info.imageHeight || null
 		}
