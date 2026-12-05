@@ -10,6 +10,7 @@ Hacker News front page in the style of a print newspaper — read the daily edit
 - **Print Typography & Smart Image Layout** — Pairs classic newspaper serif typography with a warm paper palette, adjusts story cards automatically for portrait or landscape images, and shows direct Hacker News comment links.
 - **Daily Archive & Calendar** — Browse past daily editions using the date picker in the masthead, **Prev / Next** buttons, or `[` and `]` keyboard shortcuts.
 - **Cleaner Story Excerpts** — Pulls concise, readable previews from linked articles while filtering out clutter like cookie notices, bylines, and navigation text.
+- **Full-Page Broadsheet Screenshot** — Capture and download the entire front page as a clean, margin-free desktop PNG directly in the browser from the Colophon (**Save front page as image**), ready for sharing.
 - **Automatic Daily Publishing** — Builds and publishes a fresh edition every day on GitHub Pages while preserving the full archive of past editions.
 
 ## How to Run
