@@ -503,7 +503,7 @@ html(lang="en")
 		link(rel="apple-touch-icon" sizes="180x180" href=`${resolvedBase}/apple-touch-icon.png`)
 		link(rel="preconnect" href="https://fonts.googleapis.com")
 		link(rel="preconnect" href="https://fonts.gstatic.com" crossorigin)
-		link(rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap")
+		link(rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" crossorigin="anonymous")
 		style.
 			:root {
 				--paper: #faf8f4;
@@ -1308,6 +1308,46 @@ html(lang="en")
 			}
 			.imprint p { margin: 0 }
 			.imprint a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px }
+			.imprint-actions {
+				margin-top: 0.65rem;
+				padding-top: 0.55rem;
+				border-top: 1px solid var(--rule-light);
+			}
+			.imprint-shot-btn {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.35rem;
+				padding: 0;
+				border: none;
+				background: transparent;
+				color: var(--ink);
+				font-family: var(--font-sans);
+				font-size: 0.76rem;
+				font-weight: 600;
+				line-height: 1.35;
+				cursor: pointer;
+				text-decoration: underline;
+				text-underline-offset: 2px;
+				text-decoration-color: #b8b0a3;
+				transition: text-decoration-color 120ms ease, opacity 120ms ease;
+			}
+			.imprint-shot-btn:hover:not(:disabled) {
+				text-decoration-color: var(--ink);
+			}
+			.imprint-shot-btn:focus-visible {
+				outline: 2px solid var(--ink);
+				outline-offset: 2px;
+				border-radius: 2px;
+			}
+			.imprint-shot-btn:disabled {
+				cursor: wait;
+				opacity: 0.68;
+				text-decoration: none;
+			}
+			.imprint-shot-icon {
+				display: block;
+				flex-shrink: 0;
+			}
 
 			/* Tablet (2-column broadsheet) */
 			@media (max-width: 1023px) {
@@ -1552,6 +1592,12 @@ html(lang="en")
 								Based on #[a(href='https://github.com/wolfgang42/paper-hn') paper-hn] by #[a(href='https://www.wolfgangfaust.com') Wolfgang Faust].&ensp;
 								Data from #[a(href='https://news.ycombinator.com') Hacker News].&ensp;
 								Inspired by #[a(href='https://unim.press') The Unim.press].
+							.imprint-actions
+								button#shot-btn.imprint-shot-btn(type='button' title='Download full-page broadsheet PNG')
+									svg.imprint-shot-icon(viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true')
+										path(d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z')
+										circle(cx='12' cy='13' r='4')
+									span#shot-label Save front page as image
 
 		script.
 			(function() {
@@ -1867,4 +1913,40 @@ html(lang="en")
 						})
 						.catch(() => {});
 				}
+			})();
+
+			(function() {
+				const shotBtn = document.getElementById('shot-btn');
+				if (!shotBtn) return;
+				let loader = null;
+				shotBtn.addEventListener('click', () => {
+					if (typeof window.__paperHnCapture === 'function') {
+						window.__paperHnCapture(shotBtn);
+						return;
+					}
+					const labelEl = shotBtn.querySelector('#shot-label');
+					const idleText = labelEl ? labelEl.textContent : 'Save front page as image';
+					shotBtn.disabled = true;
+					if (labelEl) labelEl.textContent = 'Loading…';
+					if (!loader) {
+						const basePath = (window.__PAPER_HN__ && typeof window.__PAPER_HN__.basePath === 'string') ? window.__PAPER_HN__.basePath : '.';
+						loader = new Promise((resolve, reject) => {
+							const script = document.createElement('script');
+							script.src = `${basePath}/assets/screenshot.js`;
+							script.onload = () => typeof window.__paperHnCapture === 'function' ? resolve() : reject(new Error('Screenshot helper unavailable'));
+							script.onerror = () => reject(new Error('Could not load screenshot helper'));
+							document.head.appendChild(script);
+						});
+					}
+					loader.then(() => {
+						if (labelEl) labelEl.textContent = idleText;
+						shotBtn.disabled = false;
+						window.__paperHnCapture(shotBtn);
+					}).catch(() => {
+						loader = null;
+						shotBtn.disabled = false;
+						if (labelEl) labelEl.textContent = 'Could not save image';
+						setTimeout(() => { if (labelEl) labelEl.textContent = idleText; }, 3000);
+					});
+				});
 			})();

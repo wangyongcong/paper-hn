@@ -9,7 +9,13 @@ import psl from 'psl'
 import html2text from 'html2plaintext'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const STATIC_ASSETS = ['favicon.svg', 'favicon.png', 'apple-touch-icon.png']
+const STATIC_ASSETS = [
+	'favicon.svg',
+	'favicon.png',
+	'apple-touch-icon.png',
+	'assets/modern-screenshot.js',
+	'assets/screenshot.js',
+]
 
 async function copyStaticAssets(outDir) {
 	const resolvedOut = path.resolve(outDir)
