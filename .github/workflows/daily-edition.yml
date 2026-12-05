@@ -2,8 +2,9 @@ name: Daily Paper HN Edition
 
 on:
   schedule:
-    # Run at 13:07 UTC (7:07 AM CST) to stay near 7 AM while avoiding top-of-the-hour load.
-    - cron: '7 13 * * *'
+    # Run at 7:07 AM America/Chicago (CST/CDT) to stay near 7 AM while avoiding top-of-the-hour load.
+    - cron: '7 7 * * *'
+      timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
       feed:
