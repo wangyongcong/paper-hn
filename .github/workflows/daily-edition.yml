@@ -6,7 +6,7 @@ on:
     - cron: '7 7 * * *'
       timezone: 'America/Chicago'
     # Temporary test schedule (remove after verifying).
-    - cron: '44 10 * * *'
+    - cron: '55 11 * * *'
       timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
