@@ -2,8 +2,12 @@ name: Daily Paper HN Edition
 
 on:
   schedule:
-    # Run at 7:07 AM America/Chicago (CST/CDT) to stay near 7 AM while avoiding top-of-the-hour load.
+    # Run near 7 AM America/Chicago (CST/CDT), with staggered backup slots in case GitHub drops a tick.
     - cron: '7 7 * * *'
+      timezone: 'America/Chicago'
+    - cron: '23 8 * * *'
+      timezone: 'America/Chicago'
+    - cron: '41 9 * * *'
       timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
@@ -30,15 +34,6 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
       - name: Restore existing gh-pages archive
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,7 +47,30 @@ jobs:
             git -C dist remote add origin "$REPO_URL"
           fi
 
+      - name: Check if today's edition already exists
+        id: check
+        run: |
+          TODAY=$(date -u +%Y-%m-%d)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "dist/editions/${TODAY}.html" ]; then
+            echo "Edition ${TODAY} already published; skipping duplicate scheduled run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        if: steps.check.outputs.skip != 'true'
+        run: yarn install --frozen-lockfile
+
       - name: Generate daily edition
+        if: steps.check.outputs.skip != 'true'
         env:
           FEED: ${{ github.event.inputs.feed || 'topstories' }}
         run: |
@@ -61,6 +79,7 @@ jobs:
           printf 'hn.ycwang.me\n' > dist/CNAME
 
       - name: Publish to gh-pages branch
+        if: steps.check.outputs.skip != 'true'
         run: |
           git -C dist config user.name "github-actions[bot]"
           git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
