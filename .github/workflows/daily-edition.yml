@@ -5,6 +5,9 @@ on:
     # Run at 7:07 AM America/Chicago (CST/CDT) to stay near 7 AM while avoiding top-of-the-hour load.
     - cron: '7 7 * * *'
       timezone: 'America/Chicago'
+    # Temporary test schedule (remove after verifying).
+    - cron: '44 10 * * *'
+      timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
       feed:
