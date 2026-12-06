@@ -373,7 +373,11 @@ html(lang="en")
 	-     if ((candidate.match(/\(/g) || []).length === (candidate.match(/\)/g) || []).length) bestEnd = end
 	-   }
 	-   if (bestEnd > 0) return text.slice(0, bestEnd)
-	-   return text.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…'
+	-   let cut = text.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd()
+	-   if ((cut.match(/\(/g) || []).length > (cut.match(/\)/g) || []).length) {
+	-     cut = cut.replace(/\s*\([^)]*$/, '').trimEnd()
+	-   }
+	-   return cut.replace(/[,;:\-–—(]+$/, '').trimEnd() + '…'
 	- }
 	- const hnTagMap = { 'show hn': 'Show HN', 'ask hn': 'Ask HN', 'tell hn': 'Tell HN', 'launch hn': 'Launch HN' }
 	- const splitStoryTitle = (rawTitle) => {
@@ -385,9 +389,10 @@ html(lang="en")
 	- }
 	- const estimateStackedHeight = (story) => {
 	-   const titleLines = Math.max(1, Math.ceil(splitStoryTitle(story.title).title.length / 30))
-	-   const excerpt = story.paragraph ? shortenStacked(story.paragraph) : ''
+	-   const excerpt = story.paragraph ? shortenStacked(story.paragraph, story.commentBy ? 115 : 150) : ''
 	-   const excerptLines = excerpt ? Math.ceil(excerpt.length / 38) : 0
-	-   return titleLines * 21 + 26 + (excerptLines ? excerptLines * 21 + 8 : 0)
+	-   const commentExtra = story.commentBy && excerpt ? 22 : 0
+	-   return titleLines * 21 + 26 + (excerptLines ? excerptLines * 21 + 8 + commentExtra : 0)
 	- }
 	- const maxStackHeight = 350
 	- const maxStoriesPerStack = 3
@@ -1201,6 +1206,22 @@ html(lang="en")
 				font-size: 0.91rem;
 				line-height: 1.48;
 			}
+			.story-standard .story-comment-quote {
+				padding-left: 0.68rem;
+				border-left-width: 1.5px;
+			}
+			.story-standard .story-comment-byline {
+				margin-top: 0.35rem;
+				font-size: 0.68rem;
+			}
+			.story-stacked .story-comment-quote {
+				padding-left: 0.6rem;
+				border-left-width: 1.5px;
+			}
+			.story-stacked .story-comment-byline {
+				margin-top: 0.28rem;
+				font-size: 0.66rem;
+			}
 			.story-stack {
 				display: flex;
 				flex-direction: column;
@@ -1622,7 +1643,7 @@ html(lang="en")
 												a.story-link(href=story.url)=storyHeading.title
 											+storyMeta(story, storyHeading.tag)
 											if story.paragraph
-												+storyDigest(story, [shortenStacked(story.paragraph)])
+												+storyDigest(story, [shortenStacked(story.paragraph, story.commentBy ? 115 : 150)])
 							else
 								- const story = slot.stories[0]
 								- const rank = slot.indices[0] + 6

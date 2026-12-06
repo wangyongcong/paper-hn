@@ -121,7 +121,11 @@ function shortenExcerpt(paragraph, limit = 210) {
 	}
 	if (bestEnd > 0) return paragraph.slice(0, bestEnd)
 
-	return paragraph.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd() + '…'
+	let cut = paragraph.slice(0, limit).replace(/\s+\S*$/u, '').trimEnd()
+	if ((cut.match(/\(/g) || []).length > (cut.match(/\)/g) || []).length) {
+		cut = cut.replace(/\s*\([^)]*$/, '').trimEnd()
+	}
+	return cut.replace(/[,;:\-–—(]+$/, '').trimEnd() + '…'
 }
 
 async function collectEditions(outDir, extraDates = []) {
@@ -279,6 +283,90 @@ async function fetchTopHnComment(story, hnOpts) {
 	return null
 }
 
+function estimateTier3StackedHeight(story) {
+	const rawTitle = String(story?.title || '').trim()
+	const strippedTitle = rawTitle.replace(/^(?:Show HN|Ask HN|Tell HN|Launch HN)\s*:\s*/i, '').trim()
+	const titleLines = Math.max(1, Math.ceil(strippedTitle.length / 30))
+	const limit = story?.commentBy ? 115 : 150
+	const excerpt = story?.paragraph ? shortenExcerpt(story.paragraph, limit) : ''
+	const excerptLines = excerpt ? Math.ceil(excerpt.length / 38) : 0
+	const commentExtra = story?.commentBy && excerpt ? 22 : 0
+	return titleLines * 21 + 26 + (excerptLines ? excerptLines * 21 + 8 + commentExtra : 0)
+}
+
+async function fillMissingDigestsWithTopComments(stories, hnOpts) {
+	const ensureTopComment = async (story) => {
+		if (story.paragraph || (Array.isArray(story.bodyParagraphs) && story.bodyParagraphs.length)) return
+		const topComment = await fetchTopHnComment(story, hnOpts)
+		if (topComment) {
+			story.paragraph = topComment.paragraphs[0]
+			story.deck = ''
+			story.bodyParagraphs = topComment.paragraphs
+			story.commentBy = topComment.by
+			story.commentId = topComment.id
+			delete story.leadParagraphs
+		}
+	}
+
+	// Track unique images identically to formatStoriesForRender so Tier 3 packing matches index.pug
+	const seenImages = new Set()
+	const hasUniqueImage = stories.map((story) => {
+		const key = normalizeImageKey(story.image)
+		if (!key || seenImages.has(key)) return false
+		seenImages.add(key)
+		return true
+	})
+
+	// Tiers 1 & 2 (lead, co-lead, 3 featured stories) always require a digest
+	for (const story of stories.slice(0, 5)) {
+		await ensureTopComment(story)
+	}
+
+	// Mirror Tier 3 slot packing in index.pug so only Tier 3 stories get comment fallbacks
+	// (Tier 4 News in Brief stories only render title + meta and never display a digest)
+	const restPool = stories.slice(5)
+	const minBriefs = restPool.length >= 14 ? 6 : 0
+	const maxStandardSlots = 12
+	const maxStackHeight = 350
+	const maxStoriesPerStack = 3
+	const stackDividerHeight = 26
+	let packedSlotCount = 0
+	const openStacks = []
+	let usedCount = 0
+
+	for (let i = 0; i < restPool.length; i++) {
+		const remainingAfter = restPool.length - usedCount - 1
+		const story = restPool[i]
+		if (hasUniqueImage[i + 5]) {
+			if (packedSlotCount >= maxStandardSlots) continue
+			if (remainingAfter < minBriefs) break
+			await ensureTopComment(story)
+			packedSlotCount++
+			usedCount++
+		} else {
+			if (remainingAfter < minBriefs) break
+			const canJoinStack = openStacks.some(stack => stack.count < maxStoriesPerStack && (stack.height + stackDividerHeight + estimateTier3StackedHeight(story)) <= maxStackHeight)
+			if (!canJoinStack && packedSlotCount >= maxStandardSlots) continue
+			await ensureTopComment(story)
+			const h = estimateTier3StackedHeight(story)
+			const targetStack = openStacks.find(stack => stack.count < maxStoriesPerStack && (stack.height + stackDividerHeight + h) <= maxStackHeight)
+			if (targetStack) {
+				targetStack.count++
+				targetStack.height += stackDividerHeight + h
+				usedCount++
+				if (targetStack.count >= maxStoriesPerStack || targetStack.height >= maxStackHeight - 65) {
+					const idx = openStacks.indexOf(targetStack)
+					if (idx >= 0) openStacks.splice(idx, 1)
+				}
+			} else if (packedSlotCount < maxStandardSlots) {
+				const nextStack = { count: 1, height: h }
+				packedSlotCount++
+				usedCount++
+				if (h < maxStackHeight - 65) openStacks.push(nextStack)
+			}
+		}
+	}
+}
 function formatStoriesForRender(rawStories) {
 	const seenImages = new Set()
 	return rawStories.map((raw, index) => {
@@ -298,6 +386,7 @@ function formatStoriesForRender(rawStories) {
 		const bodyParagraphs = Array.isArray(story.bodyParagraphs)
 			? story.bodyParagraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
 			: []
+		const isComment = Boolean(story.commentBy)
 
 		if (index === 0) {
 			// Lead story (#1): build a newspaper standfirst + complete opening paragraph
@@ -312,13 +401,13 @@ function formatStoriesForRender(rawStories) {
 				story.deck = deck ? shortenExcerpt(deck, 180) : ''
 				for (const p of story.leadParagraphs) {
 					const trimmed = typeof p === 'string' ? p.trim() : ''
-					if (trimmed) leadParagraphs.push(shortenExcerpt(trimmed, 360))
+					if (trimmed) leadParagraphs.push(shortenExcerpt(trimmed, isComment ? 320 : 360))
 				}
 			} else if (paragraph) {
 				story.deck = ''
-				leadParagraphs.push(shortenExcerpt(paragraph, 360))
-				if (leadParagraphs[0].length < 150 && bodyParagraphs[1]) {
-					leadParagraphs.push(shortenExcerpt(bodyParagraphs[1], 220))
+				leadParagraphs.push(shortenExcerpt(paragraph, isComment ? 320 : 360))
+				if (leadParagraphs[0].length < 140 && bodyParagraphs[1]) {
+					leadParagraphs.push(shortenExcerpt(bodyParagraphs[1], isComment ? 180 : 220))
 				}
 			} else {
 				story.deck = ''
@@ -327,11 +416,11 @@ function formatStoriesForRender(rawStories) {
 			story.paragraph = leadParagraphs[0] || paragraph || ''
 		} else if (paragraph) {
 			if (index === 1) {
-				story.paragraph = shortenExcerpt(paragraph, 260)
+				story.paragraph = shortenExcerpt(paragraph, isComment ? 220 : 260)
 			} else if (index < 5) {
-				story.paragraph = shortenExcerpt(paragraph, 240)
+				story.paragraph = shortenExcerpt(paragraph, isComment ? 195 : 240)
 			} else {
-				story.paragraph = shortenExcerpt(paragraph, 210)
+				story.paragraph = shortenExcerpt(paragraph, isComment ? 155 : 210)
 			}
 		} else {
 			story.paragraph = ''
@@ -544,20 +633,10 @@ async function reextractSnapshotStories(stories, opts) {
 			}
 		}
 
-		if (!story.paragraph && !(Array.isArray(story.bodyParagraphs) && story.bodyParagraphs.length)) {
-			const topComment = await fetchTopHnComment(story, { refresh: opts.refresh })
-			if (topComment) {
-				story.paragraph = topComment.paragraphs[0]
-				story.deck = ''
-				story.bodyParagraphs = topComment.paragraphs
-				story.commentBy = topComment.by
-				story.commentId = topComment.id
-				delete story.leadParagraphs
-			}
-		}
-
 		updatedStories.push(story)
 	}
+
+	await fillMissingDigestsWithTopComments(updatedStories, { refresh: opts.refresh })
 
 	const uniqueImageUrls = [...new Set(
 		updatedStories
@@ -735,22 +814,14 @@ async function rebuildFromSnapshots(opts) {
 					story.bodyParagraphs = proseParts.slice(1)
 				}
 			}
-			if (!story.paragraph && !story.bodyParagraphs.length) {
-				const topComment = await fetchTopHnComment(story, hnOpts)
-				if (topComment) {
-					story.paragraph = topComment.paragraphs[0]
-					story.deck = ''
-					story.bodyParagraphs = topComment.paragraphs
-					story.commentBy = topComment.by
-					story.commentId = topComment.id
-				}
-			}
 			story.image = info.image || false
 			story.imageWidth = info.imageWidth || null
 			story.imageHeight = info.imageHeight || null
 		}
 		stories.push(story)
 	}
+
+	await fillMissingDigestsWithTopComments(stories, hnOpts)
 
 	const uniqueImageUrls = [...new Set(stories.map(s => s.image).filter(Boolean))]
 	const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
