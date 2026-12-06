@@ -330,6 +330,19 @@ mixin storyMeta(story, tag)
 			span(aria-hidden='true') ·
 		a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=discussionLabel+' for '+story.title)=discussionLabel
 
+mixin storyDigest(story, paragraphs)
+	if paragraphs && paragraphs.length
+		if story.commentBy
+			blockquote.story-comment-quote
+				for para in paragraphs
+					p.story-excerpt=para
+				footer.story-comment-byline
+					| Top HN comment · 
+					a(href='https://news.ycombinator.com/item?id='+(story.commentId || story.id))='@'+story.commentBy
+		else
+			for para in paragraphs
+				p.story-excerpt=para
+
 html(lang="en")
 	- const resolvedBase = typeof basePath === 'string' ? basePath : '.'
 	- const allEditions = Array.isArray(editions) && editions.length ? editions : (editionKey ? [editionKey] : [])
@@ -913,6 +926,26 @@ html(lang="en")
 				text-wrap: pretty;
 				overflow-wrap: break-word;
 			}
+			.story-comment-quote {
+				margin: 0;
+				padding-left: 0.85rem;
+				border-left: 2px solid var(--rule);
+			}
+			.story-comment-quote .story-excerpt {
+				font-style: italic;
+			}
+			.story-comment-byline {
+				margin-top: 0.45rem;
+				font: 500 0.72rem/1.35 var(--font-sans);
+				letter-spacing: 0.02em;
+				color: var(--ink-muted);
+			}
+			.story-comment-byline a {
+				color: var(--ink);
+				text-decoration: underline;
+				text-underline-offset: 0.16em;
+				text-decoration-thickness: 0.07em;
+			}
 
 			/* Tier 1: Banner (8/12 + 4/12) */
 			.story-lead {
@@ -1026,6 +1059,22 @@ html(lang="en")
 				color: var(--ink-muted);
 				text-align: left;
 			}
+			.story-lead.is-no-digest .story-title {
+				margin-bottom: 0.55rem;
+			}
+			.story-lead.is-no-digest .lead-body {
+				grid-template-columns: 1fr;
+				gap: 0.75rem;
+			}
+			.story-lead.is-no-digest .story-meta {
+				margin-bottom: 0;
+			}
+			.story-lead.is-no-digest .story-media img {
+				--media-max-h: 360px;
+			}
+			.story-lead.is-no-digest .story-source-card {
+				max-height: 340px;
+			}
 
 			.story-colead {
 				grid-column: span 4;
@@ -1067,7 +1116,8 @@ html(lang="en")
 				grid-area: meta;
 				margin-bottom: 0.65rem;
 			}
-			.story-card.is-portrait .story-excerpt {
+			.story-card.is-portrait .story-excerpt,
+			.story-card.is-portrait .story-comment-quote {
 				grid-area: excerpt;
 				min-width: 0;
 			}
@@ -1521,7 +1571,8 @@ html(lang="en")
 					section.band.band-banner(aria-label='Front page lead stories')
 						- const lead = bannerStories[0]
 						- const leadHeading = splitStoryTitle(lead.title)
-						article.story.story-lead
+						- const leadHasDigest = Boolean(lead.deck || (lead.leadParagraphs && lead.leadParagraphs.length) || lead.paragraph)
+						article.story.story-lead(class=!leadHasDigest ? 'is-no-digest' : undefined)
 							h2.story-title
 								a.story-link(href=lead.url)=leadHeading.title
 							.lead-body
@@ -1529,11 +1580,8 @@ html(lang="en")
 									+storyMeta(lead, leadHeading.tag)
 									if lead.deck
 										p.lead-deck=lead.deck
-									if lead.leadParagraphs && lead.leadParagraphs.length
-										for para in lead.leadParagraphs
-											p.story-excerpt=para
-									else if lead.paragraph
-										p.story-excerpt=lead.paragraph
+									- const leadDigestParas = (lead.leadParagraphs && lead.leadParagraphs.length) ? lead.leadParagraphs : (lead.paragraph ? [lead.paragraph] : [])
+									+storyDigest(lead, leadDigestParas)
 								+topStoryMedia(lead, 1, 'eager', lead.id === priorityStoryId ? 'high' : undefined, topArtMap.get(0))
 						if bannerStories[1]
 							- const colead = bannerStories[1]
@@ -1544,7 +1592,7 @@ html(lang="en")
 									a.story-link(href=colead.url)=coleadHeading.title
 								+storyMeta(colead, coleadHeading.tag)
 								if colead.paragraph
-									p.story-excerpt=colead.paragraph
+									+storyDigest(colead, [colead.paragraph])
 
 				if featureStories.length
 					section.band.band-features(aria-label='Featured stories')
@@ -1556,7 +1604,7 @@ html(lang="en")
 									a.story-link(href=story.url)=storyHeading.title
 								+storyMeta(story, storyHeading.tag)
 								if story.paragraph
-									p.story-excerpt=story.paragraph
+									+storyDigest(story, [story.paragraph])
 
 				if standardSlots.length
 					section.band.band-standard(aria-label='Front page stories')
@@ -1574,7 +1622,7 @@ html(lang="en")
 												a.story-link(href=story.url)=storyHeading.title
 											+storyMeta(story, storyHeading.tag)
 											if story.paragraph
-												p.story-excerpt=shortenStacked(story.paragraph)
+												+storyDigest(story, [shortenStacked(story.paragraph)])
 							else
 								- const story = slot.stories[0]
 								- const rank = slot.indices[0] + 6
@@ -1590,7 +1638,7 @@ html(lang="en")
 										a.story-link(href=story.url)=storyHeading.title
 									+storyMeta(story, storyHeading.tag)
 									if story.paragraph
-										p.story-excerpt=story.paragraph
+										+storyDigest(story, [story.paragraph])
 
 				section.band.band-footer-tier(aria-label='News in brief and classifieds')
 					if briefStories.length

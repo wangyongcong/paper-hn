@@ -191,6 +191,12 @@ function serializeStoryForSnapshot(story) {
 	} else if (Array.isArray(story.leadParagraphs) && story.leadParagraphs.length) {
 		out.leadParagraphs = story.leadParagraphs.map(p => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
 	}
+	if (typeof story.commentBy === 'string' && story.commentBy.trim()) {
+		out.commentBy = story.commentBy.trim()
+		if (Number.isInteger(story.commentId) && story.commentId > 0) {
+			out.commentId = story.commentId
+		}
+	}
 	if (story.image) {
 		out.image = story.image
 		if (Number.isInteger(story.imageWidth) && story.imageWidth > 0) {
@@ -229,17 +235,48 @@ function parseExternalUrl(rawUrl) {
 	}
 }
 
-function extractHnTextParts(htmlText, { skipBareUrls = false } = {}) {
+function extractHnTextParts(htmlText, { skipBareUrls = false, skipQuotes = false } = {}) {
 	if (typeof htmlText !== 'string' || !htmlText.trim()) return []
 	return htmlText
 		.split(/<p>/i)
 		.map(p => html2text(p).replace(/\s+/g, ' ').trim())
 		.filter(p => {
 			if (!p) return false
+			if (skipQuotes && /^>/.test(p)) return false
 			if (!skipBareUrls) return true
 			const prose = p.replace(/https?:\/\/\S+/gi, '').trim()
 			return prose.length >= 25
 		})
+}
+
+async function fetchTopHnComment(story, hnOpts) {
+	if (!Number.isInteger(story?.id) || story.id <= 0) return null
+	let kids = Array.isArray(story.kids) ? story.kids : null
+	if (!kids) {
+		try {
+			const item = await getitem(story.id, hnOpts)
+			kids = Array.isArray(item?.kids) ? item.kids : []
+		} catch {
+			return null
+		}
+	}
+	for (const kidId of kids.slice(0, 8)) {
+		try {
+			const comment = await getitem(kidId, hnOpts)
+			if (!comment || comment.deleted || comment.dead || !comment.text || !comment.by) continue
+			const parts = extractHnTextParts(comment.text, { skipBareUrls: true, skipQuotes: true })
+			const substantial = parts.filter(p => p.replace(/https?:\/\/\S+/gi, '').trim().length >= 35)
+			const chosen = substantial.length ? substantial : parts
+			if (chosen.length) {
+				return {
+					id: comment.id,
+					by: comment.by,
+					paragraphs: chosen.slice(0, 2),
+				}
+			}
+		} catch {}
+	}
+	return null
 }
 
 function formatStoriesForRender(rawStories) {
@@ -280,6 +317,9 @@ function formatStoriesForRender(rawStories) {
 			} else if (paragraph) {
 				story.deck = ''
 				leadParagraphs.push(shortenExcerpt(paragraph, 360))
+				if (leadParagraphs[0].length < 150 && bodyParagraphs[1]) {
+					leadParagraphs.push(shortenExcerpt(bodyParagraphs[1], 220))
+				}
 			} else {
 				story.deck = ''
 			}
@@ -343,6 +383,9 @@ function extractStoryFromElement($, $el, isLead = false) {
 	const imgSrc = $img.attr('src') || ''
 	const excerpts = $el.find('.story-excerpt').map((_, p) => $(p).text().trim()).get().filter(Boolean)
 	const deck = isLead ? $el.find('.lead-deck').first().text().trim() : ''
+	const $commentAuthor = $el.find('.story-comment-byline a').first()
+	const commentBy = $commentAuthor.text().trim().replace(/^@/, '')
+	const commentIdMatch = ($commentAuthor.attr('href') || '').match(/id=(\d+)/)
 
 	return {
 		id: idMatch ? Number(idMatch[1]) : 0,
@@ -353,6 +396,8 @@ function extractStoryFromElement($, $el, isLead = false) {
 		deck,
 		leadParagraphs: isLead ? excerpts : [],
 		paragraph: excerpts[0] || '',
+		commentBy: commentBy || undefined,
+		commentId: commentIdMatch ? Number(commentIdMatch[1]) : undefined,
 		image: imgSrc || false,
 		imageWidth: imgSrc ? parsePositiveInt($img.attr('width')) : null,
 		imageHeight: imgSrc ? parsePositiveInt($img.attr('height')) : null,
@@ -457,12 +502,16 @@ async function reextractSnapshotStories(stories, opts) {
 					story.deck = info.deck || ''
 					story.bodyParagraphs = info.paragraphs || []
 					delete story.leadParagraphs
+					delete story.commentBy
+					delete story.commentId
 				} else if (recoveredFromHn) {
 					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true })
 					story.paragraph = proseParts[0] || ''
 					story.deck = ''
 					story.bodyParagraphs = proseParts.slice(1)
 					delete story.leadParagraphs
+					delete story.commentBy
+					delete story.commentId
 				}
 				if (info.image) {
 					if (info.image !== story.image) {
@@ -486,10 +535,24 @@ async function reextractSnapshotStories(stories, opts) {
 					story.deck = ''
 					story.bodyParagraphs = proseParts.slice(1)
 					delete story.leadParagraphs
+					delete story.commentBy
+					delete story.commentId
 					story.image = false
 					story.imageWidth = null
 					story.imageHeight = null
 				}
+			}
+		}
+
+		if (!story.paragraph && !(Array.isArray(story.bodyParagraphs) && story.bodyParagraphs.length)) {
+			const topComment = await fetchTopHnComment(story, { refresh: opts.refresh })
+			if (topComment) {
+				story.paragraph = topComment.paragraphs[0]
+				story.deck = ''
+				story.bodyParagraphs = topComment.paragraphs
+				story.commentBy = topComment.by
+				story.commentId = topComment.id
+				delete story.leadParagraphs
 			}
 		}
 
@@ -670,6 +733,16 @@ async function rebuildFromSnapshots(opts) {
 				if (proseParts.length) {
 					story.paragraph = proseParts[0]
 					story.bodyParagraphs = proseParts.slice(1)
+				}
+			}
+			if (!story.paragraph && !story.bodyParagraphs.length) {
+				const topComment = await fetchTopHnComment(story, hnOpts)
+				if (topComment) {
+					story.paragraph = topComment.paragraphs[0]
+					story.deck = ''
+					story.bodyParagraphs = topComment.paragraphs
+					story.commentBy = topComment.by
+					story.commentId = topComment.id
 				}
 			}
 			story.image = info.image || false
