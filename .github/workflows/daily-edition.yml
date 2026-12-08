@@ -2,12 +2,8 @@ name: Daily Paper HN Edition
 
 on:
   schedule:
-    # Run near 7 AM America/Chicago (CST/CDT), with staggered backup slots in case GitHub drops a tick.
-    - cron: '7 7 * * *'
-      timezone: 'America/Chicago'
-    - cron: '23 8 * * *'
-      timezone: 'America/Chicago'
-    - cron: '41 9 * * *'
+    # Run at 8:07 AM America/Chicago (CST/CDT) to stay near 8 AM while avoiding top-of-the-hour load.
+    - cron: '7 8 * * *'
       timezone: 'America/Chicago'
   workflow_dispatch:
     inputs:
