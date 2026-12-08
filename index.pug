@@ -1764,9 +1764,40 @@ html(lang="en")
 
 				window.__paperHnBalanceTier3 = balanceTier3;
 
-				// Use side-by-side layout only for distinctly tall images.
-				function classifyCardImage(img) {
+				function fallbackStoryMedia(img) {
+					const media = img && img.parentElement;
+					if (!media || !media.classList.contains('story-media')) return;
+					const story = media.closest('.story');
+					if (story) story.classList.remove('is-portrait');
+					const fallback = media.previousElementSibling;
+					if (fallback) fallback.hidden = false;
+					media.remove();
+					if (story && story.classList.contains('story-standard')) balanceTier3();
+				}
+
+				function isSuitableLoadedImage(img) {
+					const w = img ? img.naturalWidth : 0;
+					const h = img ? img.naturalHeight : 0;
+					if (!w || !h) return false;
+					const story = img.closest('.story');
+					const ratio = w / h;
+					if (story && story.classList.contains('story-lead')) {
+						return w >= 360 && h >= 200 && ratio >= 0.65 && ratio <= 3.0;
+					}
+					if (story && (story.classList.contains('story-colead') || story.classList.contains('story-feature'))) {
+						return w >= 280 && h >= 150 && ratio >= 0.45 && ratio <= 3.5;
+					}
+					return w >= 200 && h >= 120 && ratio >= 0.35 && ratio <= 4.0;
+				}
+
+				// Fall back to generated cards for undersized/malformed images, and
+				// use side-by-side layout only for distinctly tall card images.
+				function inspectStoryImage(img) {
 					if (!img || !img.naturalWidth || !img.naturalHeight) return;
+					if (!isSuitableLoadedImage(img)) {
+						fallbackStoryMedia(img);
+						return;
+					}
 					const card = img.closest('.story-card');
 					if (!card) return;
 					const isPortrait = img.naturalHeight / img.naturalWidth > 1.2;
@@ -1774,10 +1805,10 @@ html(lang="en")
 					card.classList.toggle('is-portrait', isPortrait);
 					if (changed && card.classList.contains('story-standard')) balanceTier3();
 				}
-				const cards = document.querySelectorAll('.story-card .story-media img');
-				cards.forEach((img) => {
-					if (img.complete) classifyCardImage(img);
-					else img.addEventListener('load', () => classifyCardImage(img), { once: true });
+				const storyImages = document.querySelectorAll('.story-media img');
+				storyImages.forEach((img) => {
+					if (img.complete && img.naturalWidth > 0) inspectStoryImage(img);
+					else img.addEventListener('load', () => inspectStoryImage(img), { once: true });
 				});
 
 				if (band) {

@@ -1,5 +1,11 @@
 import {hnget, getitem} from '../lib/hn.mjs'
-import {page_info, probeImageDimensions} from '../lib/page-extract.mjs'
+import {
+	page_info,
+	probeImageDimensions,
+	isBadImageUrl,
+	isSuitableImageDims,
+	isSuitableStoryImage,
+} from '../lib/page-extract.mjs'
 import pug from 'pug'
 import cheerio from 'cheerio'
 import fs from 'fs-extra'
@@ -294,6 +300,74 @@ function estimateTier3StackedHeight(story) {
 	return titleLines * 21 + 26 + (excerptLines ? excerptLines * 21 + 8 + commentExtra : 0)
 }
 
+async function resolveStoryImages(stories, { refresh = false } = {}) {
+	const candidateLists = stories.map((story, idx) => {
+		const rawList = Array.isArray(story._imageCandidates) && story._imageCandidates.length
+			? story._imageCandidates
+			: (story.image ? [{ url: story.image, width: story.imageWidth || null, height: story.imageHeight || null }] : [])
+		return rawList.filter((cand) => {
+			if (!cand || isBadImageUrl(cand.url)) return false
+			if (Number.isInteger(cand.width) && cand.width > 0 && Number.isInteger(cand.height) && cand.height > 0) {
+				return isSuitableImageDims(cand.width, cand.height, idx)
+			}
+			return true
+		})
+	})
+
+	const probedDims = new Map()
+	const initialProbeUrls = [...new Set(
+		candidateLists
+			.map(list => list[0])
+			.filter(cand => cand && !(Number.isInteger(cand.width) && cand.width > 0 && Number.isInteger(cand.height) && cand.height > 0))
+			.map(cand => cand.url),
+	)]
+	if (initialProbeUrls.length) {
+		const entries = await Promise.all(initialProbeUrls.map(async (imageUrl) => {
+			const dims = await probeImageDimensions(imageUrl, { refresh })
+			return [imageUrl, dims]
+		}))
+		for (const [imageUrl, dims] of entries) {
+			probedDims.set(imageUrl, dims)
+		}
+	}
+
+	for (let idx = 0; idx < stories.length; idx++) {
+		const story = stories[idx]
+		const list = candidateLists[idx]
+		let chosen = null
+
+		for (const cand of list) {
+			let width = Number.isInteger(cand.width) && cand.width > 0 ? cand.width : null
+			let height = Number.isInteger(cand.height) && cand.height > 0 ? cand.height : null
+			if (!width || !height) {
+				if (!probedDims.has(cand.url)) {
+					probedDims.set(cand.url, await probeImageDimensions(cand.url, { refresh }))
+				}
+				const dims = probedDims.get(cand.url)
+				if (dims) {
+					width = dims.width
+					height = dims.height
+				}
+			}
+			if (isSuitableStoryImage(cand.url, width, height, idx)) {
+				chosen = { url: cand.url, width, height }
+				break
+			}
+		}
+
+		if (chosen) {
+			story.image = chosen.url
+			story.imageWidth = chosen.width
+			story.imageHeight = chosen.height
+		} else {
+			story.image = false
+			story.imageWidth = null
+			story.imageHeight = null
+		}
+		delete story._imageCandidates
+	}
+}
+
 async function fillMissingDigestsWithTopComments(stories, hnOpts) {
 	const ensureTopComment = async (story) => {
 		if (story.paragraph || (Array.isArray(story.bodyParagraphs) && story.bodyParagraphs.length)) return
@@ -310,7 +384,8 @@ async function fillMissingDigestsWithTopComments(stories, hnOpts) {
 
 	// Track unique images identically to formatStoriesForRender so Tier 3 packing matches index.pug
 	const seenImages = new Set()
-	const hasUniqueImage = stories.map((story) => {
+	const hasUniqueImage = stories.map((story, idx) => {
+		if (!isSuitableStoryImage(story.image, story.imageWidth, story.imageHeight, idx)) return false
 		const key = normalizeImageKey(story.image)
 		if (!key || seenImages.has(key)) return false
 		seenImages.add(key)
@@ -371,6 +446,11 @@ function formatStoriesForRender(rawStories) {
 	const seenImages = new Set()
 	return rawStories.map((raw, index) => {
 		const story = { ...raw }
+		if (story.image && !isSuitableStoryImage(story.image, story.imageWidth, story.imageHeight, index)) {
+			story.image = false
+			story.imageWidth = null
+			story.imageHeight = null
+		}
 		const imageKey = normalizeImageKey(story.image)
 		if (imageKey) {
 			if (seenImages.has(imageKey)) {
@@ -602,6 +682,18 @@ async function reextractSnapshotStories(stories, opts) {
 					delete story.commentBy
 					delete story.commentId
 				}
+				if (Array.isArray(info.imageCandidates) && info.imageCandidates.length) {
+					story._imageCandidates = info.imageCandidates.map((cand) => {
+						if (cand.url === story.image && !opts.refresh) {
+							return {
+								url: cand.url,
+								width: cand.width || story.imageWidth || null,
+								height: cand.height || story.imageHeight || null,
+							}
+						}
+						return cand
+					})
+				}
 				if (info.image) {
 					if (info.image !== story.image) {
 						story.imageWidth = info.imageWidth || null
@@ -636,27 +728,8 @@ async function reextractSnapshotStories(stories, opts) {
 		updatedStories.push(story)
 	}
 
+	await resolveStoryImages(updatedStories, { refresh: opts.refresh })
 	await fillMissingDigestsWithTopComments(updatedStories, { refresh: opts.refresh })
-
-	const uniqueImageUrls = [...new Set(
-		updatedStories
-			.filter(s => s.image && !(Number.isInteger(s.imageWidth) && s.imageWidth > 0 && Number.isInteger(s.imageHeight) && s.imageHeight > 0))
-			.map(s => s.image),
-	)]
-	if (uniqueImageUrls.length) {
-		const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
-			const dims = await probeImageDimensions(imageUrl, { refresh: opts.refresh })
-			return [imageUrl, dims]
-		})))
-		for (const story of updatedStories) {
-			if (!story.image) continue
-			const dims = probedDims.get(story.image)
-			if (dims) {
-				story.imageWidth = dims.width
-				story.imageHeight = dims.height
-			}
-		}
-	}
 
 	return updatedStories
 }
@@ -817,25 +890,15 @@ async function rebuildFromSnapshots(opts) {
 			story.image = info.image || false
 			story.imageWidth = info.imageWidth || null
 			story.imageHeight = info.imageHeight || null
+			if (Array.isArray(info.imageCandidates) && info.imageCandidates.length) {
+				story._imageCandidates = info.imageCandidates
+			}
 		}
 		stories.push(story)
 	}
 
+	await resolveStoryImages(stories, { refresh: opts.refresh })
 	await fillMissingDigestsWithTopComments(stories, hnOpts)
-
-	const uniqueImageUrls = [...new Set(stories.map(s => s.image).filter(Boolean))]
-	const probedDims = new Map(await Promise.all(uniqueImageUrls.map(async (imageUrl) => {
-		const dims = await probeImageDimensions(imageUrl, { refresh: opts.refresh })
-		return [imageUrl, dims]
-	})))
-	for (const story of stories) {
-		if (!story.image) continue
-		const dims = probedDims.get(story.image)
-		if (dims) {
-			story.imageWidth = dims.width
-			story.imageHeight = dims.height
-		}
-	}
 
 	const jobs = []
 	for (const jobid of (await hnget('jobstories', hnOpts)).slice(0, 3)) {
