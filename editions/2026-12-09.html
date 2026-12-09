@@ -1,0 +1,1372 @@
+<!DOCTYPE html><html lang="en"><head><title>Paper HN — 2026-12-09</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="../favicon.svg"><link rel="icon" type="image/png" sizes="256x256" href="../favicon.png"><link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;display=swap" crossorigin="anonymous"><style>:root {
+	--paper: #faf8f4;
+	--paper-raised: #ffffff;
+	--paper-tint: #efebe1;
+	--ink: #171614;
+	--ink-muted: #58524a;
+	--rule: #1c1a17;
+	--rule-light: #d5cfc4;
+	--font-serif: "Source Serif 4", "Times New Roman", Times, serif;
+	--font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+html { background: var(--paper); color: var(--ink) }
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-serif);
+	font-variant-numeric: lining-nums;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+a:link, a:visited { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline }
+
+.page {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 1.5rem 1.75rem 3.5rem;
+}
+
+/* Masthead */
+.masthead {
+	margin-bottom: 1.5rem;
+}
+.masthead-title {
+	font-size: clamp(2.4rem, 5vw, 3.75rem);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-align: center;
+	margin: 0 0 0.75rem;
+}
+.mastspan {
+	position: relative;
+	border-top: 1px solid var(--rule);
+	border-bottom: 3px double var(--rule);
+	padding: 0.45rem 0.25rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.35;
+}
+.mast-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	font-family: var(--font-sans);
+	font-variant-numeric: lining-nums tabular-nums;
+	letter-spacing: 0.04em;
+}
+.mast-meta-text {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.6rem;
+}
+.mast-seal-link {
+	display: inline-flex;
+	flex-shrink: 0;
+	line-height: 0;
+	border-radius: 3px;
+	transition: opacity 140ms ease;
+}
+.mast-seal-link:hover {
+	text-decoration: none;
+	opacity: 0.78;
+}
+.mast-seal-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.mast-seal-icon {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+.issue-number {
+	font-weight: 600;
+	font-size: 0.84rem;
+	color: var(--ink);
+}
+.edition-label {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+/* Archive Calendar Navigation */
+.edition-nav {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+}
+.nav-link, .cal-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.28rem 0.6rem;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper-raised);
+	color: var(--ink);
+	font: inherit;
+	line-height: 1.2;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+.nav-link:hover, .cal-trigger:hover {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+	text-decoration: none;
+}
+.nav-link.is-disabled {
+	opacity: 0.38;
+	pointer-events: none;
+	background: transparent;
+}
+.cal-trigger {
+	font-family: var(--font-serif);
+	font-variant-numeric: lining-nums tabular-nums;
+	font-weight: 700;
+	font-size: 0.875rem;
+	border-color: var(--rule);
+}
+.cal-trigger:focus-visible, .nav-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.cal-caret {
+	font-family: var(--font-sans);
+	font-size: 0.7rem;
+	opacity: 0.75;
+}
+.edition-date-short { display: none }
+.nav-link.latest-pill {
+	background: var(--ink);
+	color: var(--paper);
+	border-color: var(--ink);
+	font-weight: 600;
+}
+.nav-link.latest-pill:hover {
+	background: #33302b;
+	color: var(--paper);
+}
+.nav-link[hidden] { display: none }
+
+.cal-popover {
+	position: absolute;
+	top: calc(100% + 0.45rem);
+	right: 0;
+	z-index: 40;
+	width: 268px;
+	background: var(--paper-raised);
+	border: 1.5px solid var(--rule);
+	box-shadow: 0 10px 28px rgba(23, 22, 20, 0.14);
+	padding: 0.75rem;
+	font-family: var(--font-sans);
+}
+.cal-popover[hidden] { display: none }
+.cal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: 0.55rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.cal-month-label {
+	font-family: var(--font-serif);
+	font-weight: 700;
+	font-size: 0.95rem;
+	letter-spacing: 0.01em;
+}
+.cal-step {
+	width: 28px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper);
+	color: var(--ink);
+	cursor: pointer;
+	font-size: 0.75rem;
+}
+.cal-step:hover:not(:disabled) {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+}
+.cal-step:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.cal-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 3px;
+	text-align: center;
+}
+.cal-dow {
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--ink-muted);
+	padding-bottom: 0.25rem;
+}
+.cal-day {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	font-size: 0.78rem;
+	border-radius: 3px;
+	color: var(--ink-muted);
+	opacity: 0.38;
+	font-variant-numeric: tabular-nums;
+}
+.cal-day.is-available {
+	opacity: 1;
+	color: var(--ink);
+	background: var(--paper-tint);
+	font-weight: 600;
+	border: 1px solid transparent;
+}
+.cal-day.is-available:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.cal-day.is-current {
+	opacity: 1;
+	background: var(--ink);
+	color: var(--paper);
+	font-weight: 700;
+}
+.cal-footer {
+	margin-top: 0.6rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--rule-light);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 0.72rem;
+	color: var(--ink-muted);
+}
+.cal-footer a {
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Broadsheet 12-Track Grid */
+.broadsheet {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+.band {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	border-bottom: 1px solid var(--rule-light);
+}
+.band-banner {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-features {
+	border-bottom: 2px solid var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-standard {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 0.25rem;
+	margin-bottom: 1.5rem;
+}
+.band-footer-tier {
+	border-bottom: none;
+}
+
+/* Shared Story Typography */
+.story {
+	min-width: 0;
+}
+.story-title {
+	margin: 0 0 0.45rem;
+	line-height: 1.18;
+	text-wrap: balance;
+}
+.story-link {
+	display: block;
+	overflow-wrap: anywhere;
+}
+.story-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+	text-decoration: underline;
+}
+.story-media {
+	display: block;
+	margin-bottom: 0.65rem;
+	overflow: hidden;
+}
+.story-media img {
+	--media-max-h: 175px;
+	display: block;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	margin: 0 auto;
+	transition: filter 180ms ease;
+}
+.story-media img[width][height] {
+	width: min(100%, calc(var(--img-w) * 1px), calc(var(--media-max-h) * var(--img-w) / var(--img-h)));
+	height: auto;
+	aspect-ratio: var(--img-w) / var(--img-h);
+}
+.story-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.2rem 0.45rem;
+	margin: 0 0 0.55rem;
+	font: 0.8125rem/1.35 var(--font-sans);
+	color: var(--ink-muted);
+}
+.story-meta:last-child {
+	margin-bottom: 0;
+}
+.story-tag {
+	display: inline-block;
+	font-size: 0.625rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink);
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	padding: 0 0.32rem;
+	line-height: 1.45;
+	white-space: nowrap;
+}
+.story-meta .discussion {
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+	text-decoration-thickness: 0.07em;
+}
+.story-excerpt {
+	margin: 0;
+	font-size: 0.96rem;
+	line-height: 1.55;
+	text-align: left;
+	text-wrap: pretty;
+	overflow-wrap: break-word;
+}
+.story-comment-quote {
+	margin: 0;
+	padding-left: 0.85rem;
+	border-left: 2px solid var(--rule);
+}
+.story-comment-quote .story-excerpt {
+	font-style: italic;
+}
+.story-comment-byline {
+	margin-top: 0.45rem;
+	font: 500 0.72rem/1.35 var(--font-sans);
+	letter-spacing: 0.02em;
+	color: var(--ink-muted);
+}
+.story-comment-byline a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+	text-decoration-thickness: 0.07em;
+}
+
+/* Tier 1: Banner (8/12 + 4/12) */
+.story-lead {
+	grid-column: span 8;
+	padding-right: 1.5rem;
+}
+.story-lead .story-title {
+	font-size: clamp(1.85rem, 2.7vw, 2.55rem);
+	line-height: 1.1;
+	margin-bottom: 0.75rem;
+}
+.lead-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	gap: 1.25rem;
+	align-items: start;
+}
+.story-lead .story-media {
+	margin-bottom: 0;
+}
+.story-lead .story-media img {
+	--media-max-h: 300px;
+	max-height: var(--media-max-h);
+	filter: none;
+}
+.story-source-card {
+	position: relative;
+	display: block;
+	width: 100%;
+	min-height: 8rem;
+	aspect-ratio: 16 / 9;
+	border: 1px solid var(--rule-light);
+	background: var(--paper-tint);
+	color: var(--ink);
+	overflow: hidden;
+	transition: border-color 180ms ease;
+}
+.story-source-card:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.story-source-card[hidden] { display: none }
+.story-lead .story-source-card {
+	max-height: 300px;
+}
+.story-card .story-source-card {
+	max-height: 175px;
+	margin-bottom: 0.65rem;
+}
+.story-source-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: filter 180ms ease;
+}
+.story-source-folio {
+	position: absolute;
+	top: 0.6rem;
+	right: 0.6rem;
+	background: var(--ink);
+	color: var(--paper);
+	font: 700 0.58rem/1.2 var(--font-sans);
+	letter-spacing: 0.1em;
+	padding: 0.18rem 0.42rem;
+	font-variant-numeric: tabular-nums;
+}
+.story-source-plate {
+	position: absolute;
+	left: 0.7rem;
+	bottom: 0.7rem;
+	max-width: calc(100% - 1.4rem);
+	padding: 0.34rem 0.62rem 0.4rem;
+	background: var(--paper);
+	border: 1px solid var(--rule);
+	box-shadow: 2px 2px 0 rgba(23, 22, 20, 0.14);
+	display: flex;
+	flex-direction: column;
+	gap: 0.06rem;
+}
+.story-source-kicker {
+	font: 700 0.56rem/1.2 var(--font-sans);
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.story-source-domain {
+	font: 700 0.96rem/1.15 var(--font-serif);
+	color: var(--ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.story-lead .story-source-domain {
+	font-size: 1.06rem;
+}
+.story-lead .story-excerpt {
+	font-size: 1rem;
+	line-height: 1.56;
+}
+.story-lead .story-excerpt + .story-excerpt {
+	margin-top: 0.65rem;
+}
+.lead-deck {
+	margin: 0 0 0.65rem;
+	font-size: 1.08rem;
+	line-height: 1.42;
+	font-style: italic;
+	color: var(--ink-muted);
+	text-align: left;
+}
+.story-lead.is-no-digest .story-title {
+	margin-bottom: 0.55rem;
+}
+.story-lead.is-no-digest .lead-body {
+	grid-template-columns: 1fr;
+	gap: 0.75rem;
+}
+.story-lead.is-no-digest .story-meta {
+	margin-bottom: 0;
+}
+.story-lead.is-no-digest .story-media img {
+	--media-max-h: 360px;
+}
+.story-lead.is-no-digest .story-source-card {
+	max-height: 340px;
+}
+
+.story-colead {
+	grid-column: span 4;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+}
+.story-colead .story-title {
+	font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+}
+.story-colead .story-media img {
+	--media-max-h: 175px;
+	max-height: var(--media-max-h);
+	filter: none;
+}
+
+/* Adaptive card layout: landscape stacks media on top; portrait puts title on row 1, meta on row 2, digest + image side-by-side on row 3 */
+.story-card {
+	display: flex;
+	flex-direction: column;
+}
+.story-card.is-portrait {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	grid-template-rows: auto auto 1fr;
+	grid-template-areas:
+		"title title"
+		"meta meta"
+		"excerpt media";
+	column-gap: 0.95rem;
+	row-gap: 0;
+	align-items: start;
+	align-content: start;
+}
+.story-card.is-portrait .story-title {
+	grid-area: title;
+	margin-bottom: 0.35rem;
+}
+.story-card.is-portrait .story-meta {
+	grid-area: meta;
+	margin-bottom: 0.65rem;
+}
+.story-card.is-portrait .story-excerpt,
+.story-card.is-portrait .story-comment-quote {
+	grid-area: excerpt;
+	min-width: 0;
+}
+.story-card.is-portrait .story-media {
+	grid-area: media;
+	margin-bottom: 0;
+}
+.story-card.is-portrait .story-media img {
+	--media-max-h: 245px;
+	max-height: var(--media-max-h);
+	margin: 0 0 0 auto;
+}
+.story-standard.story-card.is-portrait {
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+	column-gap: 0.75rem;
+}
+.story-standard.story-card.is-portrait .story-media img {
+	--media-max-h: 205px;
+	max-height: var(--media-max-h);
+}
+
+/* Tier 2: Secondary Features (3 x 4/12) */
+.story-feature {
+	grid-column: span 4;
+	padding: 0 1.25rem;
+}
+.story-feature:nth-child(3n+1) { padding-left: 0 }
+.story-feature:nth-child(3n) { padding-right: 0 }
+.story-feature:not(:nth-child(3n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-feature .story-title {
+	font-size: 1.28rem;
+}
+.story-feature .story-media img,
+.story-feature .story-source-art {
+	filter: grayscale(100%);
+}
+.story-feature .story-media img {
+	--media-max-h: 175px;
+	max-height: var(--media-max-h);
+}
+.story-feature:hover .story-media img,
+.story-feature:hover .story-source-art,
+.story-feature:focus-within .story-media img,
+.story-feature:focus-within .story-source-art {
+	filter: none;
+}
+
+/* Tier 3: Standard Grid (4 x 3/12 per row, with stacked text-only columns) */
+.story-standard {
+	grid-column: span 3;
+	padding: 0 1.1rem 1.35rem;
+	margin-bottom: 1.35rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.story-standard:nth-child(4n+1) { padding-left: 0 }
+.story-standard:nth-child(4n) { padding-right: 0 }
+.story-standard:not(:nth-child(4n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-standard:nth-last-child(-n+4) {
+	border-bottom: none;
+	margin-bottom: 0;
+	padding-bottom: 1.25rem;
+}
+.story-standard .story-title {
+	font-size: 1.08rem;
+	line-height: 1.24;
+}
+.story-standard .story-media img {
+	--media-max-h: 140px;
+	max-height: var(--media-max-h);
+	filter: grayscale(100%);
+}
+.story-standard:hover .story-media img,
+.story-standard:focus-within .story-media img {
+	filter: none;
+}
+.story-standard .story-excerpt {
+	font-size: 0.91rem;
+	line-height: 1.48;
+}
+.story-standard .story-comment-quote {
+	padding-left: 0.68rem;
+	border-left-width: 1.5px;
+}
+.story-standard .story-comment-byline {
+	margin-top: 0.35rem;
+	font-size: 0.68rem;
+}
+.story-stacked .story-comment-quote {
+	padding-left: 0.6rem;
+	border-left-width: 1.5px;
+}
+.story-stacked .story-comment-byline {
+	margin-top: 0.28rem;
+	font-size: 0.66rem;
+}
+.story-stack {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: 0.8rem;
+}
+.story-stacked {
+	padding-top: 0.8rem;
+	border-top: 1px solid var(--rule-light);
+}
+.story-stacked:first-child {
+	padding-top: 0;
+	border-top: none;
+}
+.story-stacked:last-child {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+}
+.story-stacked .story-title {
+	font-size: 1.06rem;
+	line-height: 1.24;
+}
+.tier3-plate {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	border: 1px solid var(--rule-light);
+	background: #f3efe6;
+	color: var(--ink);
+	overflow: hidden;
+	transition: border-color 180ms ease;
+}
+.tier3-plate[hidden] { display: none }
+.tier3-plate:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.tier3-plate.is-media {
+	height: 128px;
+	margin-bottom: 0.65rem;
+}
+.tier3-plate.is-filler {
+	margin-bottom: 0.65rem;
+	flex: 0 0 auto;
+}
+.tier3-plate-frame {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+.tier3-plate-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	filter: grayscale(100%);
+	transition: filter 180ms ease;
+}
+.story-stacked:hover .tier3-plate,
+.story-stacked:focus-within .tier3-plate,
+.story-standard.story-card:hover .tier3-plate,
+.story-standard.story-card:focus-within .tier3-plate {
+	border-color: var(--rule);
+}
+.story-stacked:hover .tier3-plate-art,
+.story-stacked:focus-within .tier3-plate-art,
+.story-standard.story-card:hover .tier3-plate-art,
+.story-standard.story-card:focus-within .tier3-plate-art {
+	filter: none;
+}
+.tier3-plate-caption {
+	flex: 0 0 auto;
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.22rem 0.5rem;
+	background: var(--paper);
+	border-top: 1px solid var(--rule-light);
+	font: 600 0.61rem/1.2 var(--font-sans);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+.tier3-plate-tag {
+	white-space: nowrap;
+	flex-shrink: 0;
+	font-variant-numeric: tabular-nums;
+}
+.tier3-plate-source {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	letter-spacing: 0.03em;
+	text-transform: none;
+	font-weight: 500;
+}
+/* Tier 4: News in Brief (9/12) + Classifieds & Imprint (3/12) */
+.kicker {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	margin: 0 0 0.85rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--rule);
+}
+.briefs-panel {
+	grid-column: span 9;
+	padding-right: 1.5rem;
+}
+.briefs-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem 1.4rem;
+}
+.brief-item {
+	padding-bottom: 0.8rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.brief-item .story-title {
+	font-size: 0.98rem;
+	line-height: 1.28;
+	margin-bottom: 0.28rem;
+}
+.brief-item .story-meta {
+	margin-bottom: 0;
+	font-size: 0.76rem;
+}
+.brief-item .story-tag {
+	font-size: 0.58rem;
+	padding: 0 0.28rem;
+}
+
+.sidebar-panel {
+	grid-column: span 3;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+.classifieds-box {
+	border: 1px solid var(--rule);
+	padding: 0.9rem;
+	background: var(--paper-raised);
+}
+.classifieds-box .kicker {
+	text-align: center;
+	margin-bottom: 0.75rem;
+}
+.job {
+	padding: 0.65rem 0;
+	border-bottom: 1px solid var(--rule-light);
+	font-size: 0.88rem;
+	line-height: 1.42;
+}
+.job:first-of-type { padding-top: 0 }
+.job:last-of-type { border-bottom: none; padding-bottom: 0 }
+.job p { margin: 0 }
+.job code {
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	color: var(--ink-muted);
+}
+.imprint {
+	border: 1px solid var(--rule);
+	padding: 0.85rem;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	color: var(--ink-muted);
+}
+.imprint-header {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding-bottom: 0.45rem;
+	margin-bottom: 0.6rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.imprint-mark {
+	display: block;
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+}
+.imprint-title {
+	font-family: var(--font-sans);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
+	color: var(--ink);
+}
+.imprint-sub {
+	margin-left: auto;
+	font-family: var(--font-sans);
+	font-size: 0.65rem;
+	letter-spacing: 0.04em;
+	color: var(--ink-muted);
+}
+.imprint p { margin: 0 }
+.imprint a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px }
+.imprint-actions {
+	margin-top: 0.65rem;
+	padding-top: 0.55rem;
+	border-top: 1px solid var(--rule-light);
+}
+.imprint-shot-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--ink);
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.35;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	text-decoration-color: #b8b0a3;
+	transition: text-decoration-color 120ms ease, opacity 120ms ease;
+}
+.imprint-shot-btn:hover:not(:disabled) {
+	text-decoration-color: var(--ink);
+}
+.imprint-shot-btn:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+.imprint-shot-btn:disabled {
+	cursor: wait;
+	opacity: 0.68;
+	text-decoration: none;
+}
+.imprint-shot-icon {
+	display: block;
+	flex-shrink: 0;
+}
+
+/* Tablet (2-column broadsheet) */
+@media (max-width: 1023px) {
+	.page { padding: 1.25rem 1.25rem 2.75rem }
+	.story-lead {
+		grid-column: span 12;
+		padding-right: 0;
+		padding-bottom: 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-colead {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+	.story-colead .story-source-card,
+	.story-feature:last-child:nth-child(odd) .story-source-card {
+		max-height: 220px;
+	}
+	.story-feature {
+		grid-column: span 6;
+		padding: 0 1rem 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-feature:nth-child(n) { border-left: none; padding-left: 0; padding-right: 1rem }
+	.story-feature:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-feature:last-child:nth-child(odd) { grid-column: span 12; padding-right: 0; border-bottom: none; margin-bottom: 0 }
+
+	.story-standard {
+		grid-column: span 6;
+	}
+	.story-standard:nth-child(n) { border-left: none; border-bottom: 1px solid var(--rule-light); margin-bottom: 1.35rem; padding: 0 1rem 1.35rem 0 }
+	.story-standard:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-standard:nth-last-child(-n+2) { border-bottom: none; margin-bottom: 0 }
+
+	.briefs-panel {
+		grid-column: span 12;
+		padding-right: 0;
+		margin-bottom: 1.5rem;
+	}
+	.briefs-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.sidebar-panel {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+}
+
+/* Mobile (single-column reading flow) */
+@media (max-width: 639px) {
+	.page { padding: 1rem 0.9rem 2.25rem }
+	.mast-seal-icon { width: 20px; height: 20px }
+	.mastspan { justify-content: space-between }
+	.edition-date-full { display: none }
+	.edition-date-short { display: inline }
+	.edition-label { display: none }
+	.cal-popover { right: 0; width: min(268px, calc(100vw - 1.8rem)) }
+	.lead-body { grid-template-columns: 1fr }
+	.story-feature, .story-standard {
+		grid-column: span 12;
+	}
+	.story-feature:nth-child(n), .story-standard:nth-child(n) {
+		border-left: none;
+		border-bottom: 1px solid var(--rule-light);
+		margin-bottom: 1.25rem;
+		padding: 0 0 1.25rem;
+	}
+	.story-feature:last-child, .story-standard:last-child {
+		border-bottom: none;
+		margin-bottom: 0;
+	}
+	.briefs-grid { grid-template-columns: 1fr }
+}</style><meta property="og:title" content="Paper HN"><meta property="og:description" content="Hacker News front page in the style of a print newspaper"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Paper HN"><meta name="twitter:description" content="Hacker News front page in the style of a print newspaper"></head><body><div class="page"><header class="masthead"><h1 class="masthead-title"><a href="https://news.ycombinator.com">Hacker News</a></h1><div class="mastspan"><div class="mast-meta"><a class="mast-seal-link" href="https://news.ycombinator.com" aria-label="Hacker News" title="Hacker News"><svg class="mast-seal-icon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="4" fill="#faf8f4"></rect><rect x="2.5" y="2.5" width="59" height="59" rx="2" fill="none" stroke="#171614" stroke-width="3"></rect><rect x="7.5" y="7.5" width="49" height="49" fill="none" stroke="#171614" stroke-width="1.2"></rect><path fill="#171614" d="M10.92 41.17 L10.92 39.35 L14.67 39.15 L16.43 39.15 L20.18 39.35 L20.18 41.17 Z M13.10 41.17 Q13.13 39.77 13.14 38.37 Q13.16 36.97 13.16 35.56 Q13.16 34.14 13.16 32.74 L13.16 31.20 Q13.16 29.77 13.16 28.37 Q13.16 26.97 13.14 25.56 Q13.13 24.15 13.10 22.77 L18.11 22.77 Q18.11 24.17 18.10 25.62 Q18.08 27.06 18.08 28.50 Q18.08 29.94 18.08 31.40 L18.08 32.41 Q18.08 33.89 18.08 35.36 Q18.08 36.83 18.10 38.27 Q18.11 39.71 18.11 41.17 Z M15.76 32.71 L15.76 30.84 L26.82 30.84 L26.82 32.71 Z M22.40 41.17 L22.40 39.35 L26.09 39.15 L27.86 39.15 L31.66 39.35 L31.66 41.17 Z M24.44 41.17 Q24.47 39.74 24.48 38.30 Q24.50 36.86 24.50 35.39 Q24.50 33.92 24.50 32.41 L24.50 31.40 Q24.50 29.94 24.50 28.50 Q24.50 27.06 24.48 25.63 Q24.47 24.20 24.44 22.77 L29.45 22.77 Q29.45 24.15 29.44 25.56 Q29.42 26.97 29.42 28.37 Q29.42 29.77 29.42 31.20 L29.42 32.74 Q29.42 34.14 29.42 35.54 Q29.42 36.94 29.44 38.34 Q29.45 39.74 29.45 41.17 Z M10.92 24.57 L10.92 22.77 L20.18 22.77 L20.18 24.57 L16.43 24.79 L14.67 24.79 Z M22.40 24.57 L22.40 22.77 L31.66 22.77 L31.66 24.57 L27.86 24.79 L26.09 24.79 Z M33.76 41.17 L33.76 39.35 L36.68 39.15 L37.74 39.15 L41.10 39.35 L41.10 41.17 Z M36.14 41.17 L36.14 23.64 L37.77 23.64 L38.13 32.74 L38.13 41.17 Z M45.75 24.57 L45.75 22.77 L53.08 22.77 L53.08 24.57 L50.26 24.79 L49.22 24.79 Z M47.62 41.23 L37.85 26.25 L37.15 26.25 L36.42 24.68 L33.99 24.59 L33.99 22.77 L40.79 22.77 L49.08 35.49 L49.02 35.57 L48.74 30.28 L48.74 22.77 L50.73 22.77 L50.73 41.23 Z"></path></svg></a><span class="mast-meta-text"><span class="issue-number">No. 50828924</span><span class="edition-label">Daily Edition</span></span></div><nav class="edition-nav" aria-label="Edition archive"><a class="nav-link" id="nav-prev" href="../editions/2026-12-08.html" title="Previous edition (2026-12-08)">← Dec 8</a><button class="cal-trigger" id="cal-trigger" type="button" aria-expanded="false" aria-controls="cal-popover" aria-haspopup="dialog"><time datetime="2026-12-09T12:00:00.000Z"><span class="edition-date-full">Wednesday, December 9, 2026</span><span class="edition-date-short">Wed, Dec 9</span></time><span class="cal-caret" aria-hidden="true">▾</span></button><a class="nav-link is-disabled" id="nav-next" href="#" aria-disabled="true" tabindex="-1">Next →</a><a class="nav-link latest-pill" id="nav-latest" href="../editions/2026-12-09.html" hidden>Latest</a><div class="cal-popover" id="cal-popover" role="dialog" aria-label="Browse editions by date" hidden><div class="cal-header"><button class="cal-step" id="cal-prev-month" type="button" aria-label="Previous month">◀</button><span class="cal-month-label" id="cal-month-label"></span><button class="cal-step" id="cal-next-month" type="button" aria-label="Next month">▶</button></div><div class="cal-grid" id="cal-grid"></div><div class="cal-footer"><span id="cal-count"></span><a id="cal-latest-link" href="../editions/2026-12-09.html" hidden>Latest edition</a></div></div></nav></div></header><main class="broadsheet"><section class="band band-banner" aria-label="Front page lead stories"><article class="story story-lead"><h2 class="story-title"><a class="story-link" href="https://soghoian.net/blog/internet-needs-new-locks/">The internet needs new locks. Don't let NSA pick them</a></h2><div class="lead-body"><div class="lead-copy"><p class="story-meta"><span class="story-source">soghoian.net</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50826306" aria-label="128 comments for The internet needs new locks. Don't let NSA pick them">128 comments</a></p><p class="lead-deck">AI is exposing cracks in the encryption that protects the internet. The replacements should be the strongest, openly vetted options available, not simply whatever NSA approves.</p><p class="story-excerpt">AI has just exposed cracks in the encryption that protects the internet, and companies and governments everywhere now have to replace it. Upgrading will cost a fortune, and as AI speeds up codebreaking, it won't be the last time.</p></div><a class="story-source-card" href="https://soghoian.net/blog/internet-needs-new-locks/" tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g stroke="#1c1a17" stroke-opacity="0.14" stroke-width="1" fill="none"><line x1="0" y1="40" x2="360" y2="40"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="120" x2="360" y2="120"></line><line x1="0" y1="160" x2="360" y2="160"></line><line x1="90" y1="0" x2="90" y2="202"></line><line x1="180" y1="0" x2="180" y2="202"></line><line x1="270" y1="0" x2="270" y2="202"></line></g><circle cx="242" cy="96" r="76" fill="#7a2e25" fill-opacity="0.88"></circle><circle cx="178" cy="108" r="52" fill="#efebe1" stroke="#1c1a17" stroke-width="1.5"></circle><circle cx="178" cy="108" r="34" fill="none" stroke="#1c1a17" stroke-width="1" stroke-dasharray="3 3"></circle><path d="M 242 20 A 76 76 0 0 1 318 96 L 242 96 Z" fill="#faf8f4" fill-opacity="0.22"></path><line x1="110" y1="108" x2="338" y2="108" stroke="#1c1a17" stroke-width="1"></line><circle cx="242" cy="96" r="4" fill="#faf8f4"></circle></svg><span class="story-source-folio">LEAD № 01</span><span class="story-source-plate"><span class="story-source-kicker">/blog/internet-needs-new-locks</span><span class="story-source-domain">soghoian.net</span></span></a></div></article><article class="story story-colead story-card"><a class="story-source-card" href="https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844" tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="#171614" fill-opacity="0.11"><rect x="24" y="22" width="134" height="12"></rect><rect x="24" y="44" width="96" height="12"></rect><rect x="24" y="66" width="158" height="12"></rect><rect x="24" y="88" width="112" height="12"></rect></g><path d="M 176 176 A 88 88 0 0 1 352 176 Z" fill="#4a3450" fill-opacity="0.88"></path><path d="M 206 176 A 58 58 0 0 1 322 176 Z" fill="#efebe1"></path><path d="M 234 176 A 30 30 0 0 1 294 176 Z" fill="#171614"></path><line x1="160" y1="176" x2="360" y2="176" stroke="#1c1a17" stroke-width="1.5"></line><line x1="264" y1="18" x2="264" y2="176" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="4 3"></line><circle cx="264" cy="58" r="16" fill="none" stroke="#1c1a17" stroke-width="1.4"></circle></svg><span class="story-source-folio">№ 02</span><span class="story-source-plate"><span class="story-source-kicker">discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844</span><span class="story-source-domain">hashicorp.com</span></span></a><h2 class="story-title"><a class="story-link" href="https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844">HashiCorp has identified unauthorized access to HCP Terraform</a></h2><p class="story-meta"><span class="story-source">hashicorp.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50825254" aria-label="81 comments for HashiCorp has identified unauthorized access to HCP Terraform">81 comments</a></p><p class="story-excerpt">HashiCorp has identified unauthorized access within the HCP Terraform environment (previously known as Terraform Cloud, Terraform SaaS).</p></article></section><section class="band band-features" aria-label="Featured stories"><article class="story story-feature story-card"><a class="story-source-card" href="https://weightspacelabs.ai/theta/" tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><polygon points="180,0 360,0 360,202 252,202" fill="#244a3c" fill-opacity="0.86"></polygon><g stroke="#1c1a17" stroke-opacity="0.18" stroke-width="1" fill="none"><rect x="28" y="22" width="94" height="94"></rect><rect x="52" y="44" width="94" height="94"></rect></g><rect x="210" y="44" width="84" height="84" fill="#efebe1" stroke="#1c1a17" stroke-width="1.5"></rect><circle cx="252" cy="86" r="26" fill="#171614"></circle><circle cx="252" cy="86" r="11" fill="#244a3c"></circle><g stroke="#1c1a17" stroke-width="1.1"><line x1="96" y1="64" x2="116" y2="64"></line><line x1="106" y1="54" x2="106" y2="74"></line></g></svg><span class="story-source-folio">№ 03</span><span class="story-source-plate"><span class="story-source-kicker">/theta</span><span class="story-source-domain">weightspacelabs.ai</span></span></a><h2 class="story-title"><a class="story-link" href="https://weightspacelabs.ai/theta/">Theta – A foundation model trained on neural network weights directly</a></h2><p class="story-meta"><span class="story-source">weightspacelabs.ai</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50823377" aria-label="151 comments for Theta – A foundation model trained on neural network weights directly">151 comments</a></p><p class="story-excerpt">Theta: the first foundation model of neural networks, by Weight Space Labs.</p></article><article class="story story-feature story-card"><a class="story-source-card" href="https://openai.com/index/how-much-water-and-electricity-does-ai-use/" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="none" stroke="#755320" stroke-width="1.4" stroke-opacity="0.72"><circle cx="265" cy="94" r="24"></circle><circle cx="265" cy="94" r="42"></circle><circle cx="265" cy="94" r="60"></circle><circle cx="265" cy="94" r="78"></circle><circle cx="265" cy="94" r="96"></circle><circle cx="265" cy="94" r="114"></circle></g><rect x="26" y="18" width="116" height="98" fill="#171614"></rect><rect x="34" y="26" width="100" height="82" fill="none" stroke="#faf8f4" stroke-opacity="0.4" stroke-width="1"></rect><path d="M 34 108 L 134 26" stroke="#faf8f4" stroke-opacity="0.55" stroke-width="1"></path><circle cx="84" cy="67" r="20" fill="#755320"></circle><circle cx="84" cy="67" r="7" fill="#faf8f4"></circle></svg><span class="story-source-folio">№ 04</span><span class="story-source-plate"><span class="story-source-kicker">/index/how-much-water-and-electricity-does-ai-use</span><span class="story-source-domain">openai.com</span></span></a><a class="story-media" href="https://openai.com/index/how-much-water-and-electricity-does-ai-use/" tabindex="-1" aria-hidden="true"><img src="https://images.ctfassets.net/kftzwdyauwt9/7Aae6wokZ2a4HDnvg2n2sD/a3684220c0b37e946e680650fa819426/how-much-water-and-electricity-does-ai-use-social.png?w=1600&amp;h=900&amp;fit=fill" alt="" width="1600" height="900" style="--img-w:1600;--img-h:900" loading="eager" fetchpriority="high" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a><h2 class="story-title"><a class="story-link" href="https://openai.com/index/how-much-water-and-electricity-does-ai-use/">How much water and electricity does AI use?</a></h2><p class="story-meta"><span class="story-source">openai.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828791" aria-label="22 comments for How much water and electricity does AI use?">22 comments</a></p><p class="story-excerpt">New research estimates the energy, water and emissions used to answer ChatGPT and Codex queries. Explore the findings, methodology and limits.</p></article><article class="story story-feature story-card"><a class="story-source-card" href="https://elm-lang.org/news/proofs-for-free" tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="none" stroke="#1c1a17" stroke-opacity="0.18" stroke-width="1.1"><path d="M 360 12 A 96 96 0 0 0 360 190"></path><path d="M 360 32 A 76 76 0 0 0 360 170"></path><path d="M 360 52 A 56 56 0 0 0 360 150"></path></g><path d="M 360 44 A 64 64 0 0 0 360 172 Z" fill="#233d54" fill-opacity="0.9"></path><rect x="24" y="24" width="164" height="36" fill="#171614"></rect><rect x="34" y="34" width="68" height="16" fill="#233d54"></rect><circle cx="148" cy="42" r="8" fill="#faf8f4"></circle><line x1="24" y1="80" x2="244" y2="80" stroke="#1c1a17" stroke-width="1.2"></line><line x1="24" y1="96" x2="210" y2="96" stroke="#1c1a17" stroke-opacity="0.45" stroke-width="1"></line><circle cx="228" cy="108" r="24" fill="#efebe1" stroke="#1c1a17" stroke-width="1.4"></circle><circle cx="228" cy="108" r="7" fill="#233d54"></circle></svg><span class="story-source-folio">№ 05</span><span class="story-source-plate"><span class="story-source-kicker">/news/proofs-for-free</span><span class="story-source-domain">elm-lang.org</span></span></a><h2 class="story-title"><a class="story-link" href="https://elm-lang.org/news/proofs-for-free">Proofs for Free</a></h2><p class="story-meta"><span class="story-source">elm-lang.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50826406" aria-label="33 comments for Proofs for Free">33 comments</a></p><p class="story-excerpt">A delightful language with friendly error messages, great performance, small assets, and no runtime exceptions.</p></article></section><section class="band band-standard" aria-label="Front page stories"><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.theregister.com/software/2026/12/08/libreoffice-downloads-and-donations-surge-as-europe-grows-wary-of-us-tech/5315394" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><rect x="40" y="28" width="280" height="100" fill="#faf8f4" fill-opacity="0.55" stroke="#1c1a17" stroke-opacity="0.2" stroke-width="1"></rect><line x1="180" y1="36" x2="180" y2="120" stroke="#1c1a17" stroke-opacity="0.24" stroke-width="1"></line><rect x="52" y="40" width="40" height="40" fill="#4a3450" fill-opacity="0.88"></rect><rect x="57" y="45" width="30" height="30" fill="none" stroke="#faf8f4" stroke-opacity="0.65" stroke-width="1"></rect><polygon points="72,51 81,60 72,69 63,60" fill="#faf8f4" fill-opacity="0.85"></polygon><g fill="#1c1a17" fill-opacity="0.17"><rect x="102" y="42" width="64" height="4"></rect><rect x="102" y="52" width="52" height="4"></rect><rect x="102" y="62" width="60" height="4"></rect><rect x="102" y="72" width="46" height="4"></rect><rect x="52" y="90" width="114" height="4"></rect><rect x="52" y="100" width="96" height="4"></rect><rect x="52" y="110" width="108" height="4"></rect></g><rect x="194" y="42" width="114" height="54" fill="#f3efe6" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></rect><rect x="194" y="42" width="4" height="54" fill="#4a3450"></rect><g fill="#1c1a17" fill-opacity="0.2"><rect x="208" y="52" width="88" height="4"></rect><rect x="208" y="63" width="76" height="4"></rect><rect x="208" y="74" width="82" height="4"></rect><rect x="208" y="85" width="54" height="3"></rect></g><line x1="194" y1="110" x2="244" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><line x1="260" y1="110" x2="308" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><polygon points="252,106 256,110 252,114 248,110" fill="#4a3450"></polygon></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 06 · Specimen</span><span class="tier3-plate-source">theregister.com</span></div></a><a class="story-media" href="https://www.theregister.com/software/2026/12/08/libreoffice-downloads-and-donations-surge-as-europe-grows-wary-of-us-tech/5315394" tabindex="-1" aria-hidden="true"><img src="https://image.theregister.com/233237.jpg?imageId=233237&amp;x=0&amp;y=0&amp;cropw=100&amp;croph=100&amp;panox=0&amp;panoy=0&amp;panow=100&amp;panoh=100&amp;width=1200&amp;height=683" alt="" width="1200" height="684" style="--img-w:1200;--img-h:684" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.theregister.com/software/2026/12/08/libreoffice-downloads-and-donations-surge-as-europe-grows-wary-of-us-tech/5315394">LibreOffice downloads and donations surge as Europe grows wary of US tech</a></h2><p class="story-meta"><span class="story-source">theregister.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50827884" aria-label="44 comments for LibreOffice downloads and donations surge as Europe grows wary of US tech">44 comments</a></p><p class="story-excerpt">LibreOffice, a well-regarded FOSS productivity suite, has seen its popularity and donations surge as digital sovereignty gains momentum.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://zed.dev/blog/gpui-own-repository" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.12" stroke-width="1" fill="none"><line x1="0" y1="78" x2="360" y2="78"></line><line x1="224" y1="0" x2="224" y2="156"></line><circle cx="224" cy="78" r="22"></circle><circle cx="224" cy="78" r="58"></circle><circle cx="224" cy="78" r="78"></circle></g><circle cx="224" cy="78" r="40" fill="none" stroke="#755320" stroke-opacity="0.72" stroke-width="1.2" stroke-dasharray="5 3"></circle><path d="M 224 38 A 40 40 0 0 1 264 78 L 224 78 Z" fill="#755320" fill-opacity="0.18"></path><path d="M 50 98 Q 116 42 224 78 T 316 58" fill="none" stroke="#1c1a17" stroke-width="1.3"></path><path d="M 50 62 Q 134 108 224 78" fill="none" stroke="#755320" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="3 3"></path><circle cx="50" cy="98" r="3.2" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.3"></circle><circle cx="128" cy="61" r="3" fill="#f3efe6" stroke="#755320" stroke-width="1.3"></circle><circle cx="224" cy="78" r="5" fill="#755320"></circle><circle cx="316" cy="58" r="3" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 07 · Atlas</span><span class="tier3-plate-source">zed.dev</span></div></a><a class="story-media" href="https://zed.dev/blog/gpui-own-repository" tabindex="-1" aria-hidden="true"><img src="https://images.zed.dev/blog/gpui-repo/thumbnail-check.webp" alt="" width="5760" height="3240" style="--img-w:5760;--img-h:3240" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://zed.dev/blog/gpui-own-repository">GPUI Has Its Own Repository</a></h2><p class="story-meta"><span class="story-source">zed.dev</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50827147" aria-label="12 comments for GPUI Has Its Own Repository">12 comments</a></p><p class="story-excerpt">From the Zed Blog: GPUI, the Rust UI framework behind Zed and Delta, now lives in its own repository under Apache 2.0, with a new release on crates.io.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://twitter.com/i/trending/2130681329087906197" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.1" stroke-width="1" fill="none"><line x1="72" y1="0" x2="72" y2="156"></line><line x1="144" y1="0" x2="144" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="288" y1="0" x2="288" y2="156"></line></g><line x1="24" y1="78" x2="336" y2="78" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"><line x1="54" y1="74" x2="54" y2="82"></line><line x1="108" y1="74" x2="108" y2="82"></line><line x1="162" y1="74" x2="162" y2="82"></line><line x1="216" y1="74" x2="216" y2="82"></line><line x1="270" y1="74" x2="270" y2="82"></line><line x1="324" y1="74" x2="324" y2="82"></line></g><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78 Z" fill="#244a3c" fill-opacity="0.14"></path><path d="M 32 78 C 72 114, 114 42, 158 78 C 202 114, 244 42, 288 78 C 304 91, 316 86, 328 78" fill="none" stroke="#1c1a17" stroke-opacity="0.36" stroke-width="1.1" stroke-dasharray="4 3"></path><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78" fill="none" stroke="#244a3c" stroke-width="1.8"></path><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1"><line x1="88" y1="78" x2="88" y2="54"></line><line x1="200" y1="78" x2="200" y2="54"></line><line x1="292" y1="78" x2="292" y2="58"></line></g><circle cx="88" cy="54" r="3" fill="#171614"></circle><circle cx="200" cy="54" r="3.4" fill="#244a3c"></circle><circle cx="292" cy="58" r="2.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 08 · Signal</span><span class="tier3-plate-source">twitter.com</span></div></a><a class="story-media" href="https://twitter.com/i/trending/2130681329087906197" tabindex="-1" aria-hidden="true"><img src="https://pbs.twimg.com/media/HZGCaBvWoAAJe1j?format=png&amp;name=medium" alt="" width="540" height="540" style="--img-w:540;--img-h:540" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://twitter.com/i/trending/2130681329087906197">Anthropic CEO Approved Torrenting Pirated Books for AI Training</a></h2><p class="story-meta"><span class="story-source">twitter.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50826766" aria-label="94 comments for Anthropic CEO Approved Torrenting Pirated Books for AI Training">94 comments</a></p><p class="story-excerpt">In the Northern District of California case Concord Music Group v.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.mushroom-appreciation.com/mycoheterotrophic-plants.html" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="180" y1="116" x2="96" y2="32"></line><line x1="180" y1="116" x2="180" y2="22"></line><line x1="180" y1="116" x2="264" y2="32"></line></g><path d="M 180 116 L 136 68 A 65 65 0 0 1 226 70 Z" fill="#233d54" fill-opacity="0.18"></path><path d="M 102 116 A 78 78 0 0 1 258 116" fill="none" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1.2"></path><path d="M 124 116 A 56 56 0 0 1 236 116" fill="none" stroke="#233d54" stroke-opacity="0.78" stroke-width="1.4"></path><path d="M 148 116 A 32 32 0 0 1 212 116" fill="none" stroke="#1c1a17" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="3 3"></path><line x1="42" y1="116" x2="318" y2="116" stroke="#1c1a17" stroke-opacity="0.44" stroke-width="1.2"></line><g stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1" fill="none"><rect x="46" y="80" width="34" height="18"></rect><rect x="280" y="80" width="34" height="18"></rect><line x1="54" y1="89" x2="72" y2="89"></line><line x1="288" y1="89" x2="306" y2="89"></line></g><line x1="180" y1="116" x2="226" y2="66" stroke="#171614" stroke-width="1.6"></line><circle cx="226" cy="66" r="3" fill="#233d54"></circle><circle cx="180" cy="116" r="5" fill="#f3efe6" stroke="#233d54" stroke-width="1.8"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 09 · Dial</span><span class="tier3-plate-source">mushroom-appreciation.com</span></div></a><a class="story-media" href="https://www.mushroom-appreciation.com/mycoheterotrophic-plants.html" tabindex="-1" aria-hidden="true"><img src="https://www.mushroom-appreciation.com/wp-content/uploads/2026/12/common-conecap-fb.jpg" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.mushroom-appreciation.com/mycoheterotrophic-plants.html">Plants That Live Off Fungi</a></h2><p class="story-meta"><span class="story-source">mushroom-appreciation.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828344" aria-label="1 comment for Plants That Live Off Fungi">1 comment</a></p><p class="story-excerpt">Mycoheterotrophic plants get all or part of their food from fungi. Most often, these fungi are mycorrhizal, meaning they form partnerships with plants such as trees through the plants' roots.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://decrypt.co/384889/google-13-quantum-computers-crack-bitcoin-21-seconds" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.09" stroke-width="1" fill="none"><line x1="0" y1="28" x2="360" y2="28"></line><line x1="0" y1="54" x2="360" y2="54"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="106" x2="360" y2="106"></line><line x1="0" y1="132" x2="360" y2="132"></line><line x1="64" y1="0" x2="64" y2="156"></line><line x1="122" y1="0" x2="122" y2="156"></line><line x1="180" y1="0" x2="180" y2="156"></line><line x1="238" y1="0" x2="238" y2="156"></line><line x1="296" y1="0" x2="296" y2="156"></line></g><line x1="34" y1="110" x2="326" y2="110" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.3" stroke-width="1"><line x1="64" y1="110" x2="64" y2="115"></line><line x1="122" y1="110" x2="122" y2="115"></line><line x1="180" y1="110" x2="180" y2="115"></line><line x1="238" y1="110" x2="238" y2="115"></line><line x1="296" y1="110" x2="296" y2="115"></line></g><path d="M 42 74 L 82 58 L 122 70 L 162 92 L 200 82 L 238 96 L 276 66 L 316 56 L 316 110 L 42 110 Z" fill="#7a2e25" fill-opacity="0.14"></path><path d="M 42 96 L 82 90 L 122 86 L 162 78 L 200 84 L 238 74 L 276 80 L 316 70" fill="none" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1.1" stroke-dasharray="3 3"></path><path d="M 42 74 L 82 58 L 122 70 L 162 92 L 200 82 L 238 96 L 276 66 L 316 56" fill="none" stroke="#7a2e25" stroke-width="1.8"></path><line x1="162" y1="92" x2="162" y2="110" stroke="#7a2e25" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2"></line><circle cx="82" cy="58" r="3.4" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.5"></circle><circle cx="162" cy="92" r="3" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.4"></circle><circle cx="238" cy="96" r="3" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.4"></circle><circle cx="316" cy="56" r="3.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 10 · Chart</span><span class="tier3-plate-source">decrypt.co</span></div></a><a class="story-media" href="https://decrypt.co/384889/google-13-quantum-computers-crack-bitcoin-21-seconds" tabindex="-1" aria-hidden="true"><img src="https://cdn.decrypt.co/resize/1024/height/512/wp-content/uploads/2026/02/bitcoin-crack-decrypt-style-gID_7.jpg" alt="" width="1024" height="512" style="--img-w:1024;--img-h:512" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://decrypt.co/384889/google-13-quantum-computers-crack-bitcoin-21-seconds">Google Says 13 Quantum Computers Could Crack a Bitcoin Key in 21 Seconds</a></h2><p class="story-meta"><span class="story-source">decrypt.co</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828826" aria-label="23 comments for Google Says 13 Quantum Computers Could Crack a Bitcoin Key in 21 Seconds">23 comments</a></p><p class="story-excerpt">Google researchers estimate that networked quantum computers could break Bitcoin's cryptography before transactions are confirmed, but the hardware required to pull off such an attack doesn't exist yet.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://swiftcrossui.dev" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="180" y1="116" x2="96" y2="32"></line><line x1="180" y1="116" x2="180" y2="22"></line><line x1="180" y1="116" x2="264" y2="32"></line></g><path d="M 180 116 L 136 68 A 65 65 0 0 1 226 70 Z" fill="#244a3c" fill-opacity="0.18"></path><path d="M 102 116 A 78 78 0 0 1 258 116" fill="none" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1.2"></path><path d="M 124 116 A 56 56 0 0 1 236 116" fill="none" stroke="#244a3c" stroke-opacity="0.78" stroke-width="1.4"></path><path d="M 148 116 A 32 32 0 0 1 212 116" fill="none" stroke="#1c1a17" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="3 3"></path><line x1="42" y1="116" x2="318" y2="116" stroke="#1c1a17" stroke-opacity="0.44" stroke-width="1.2"></line><g stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1" fill="none"><rect x="46" y="80" width="34" height="18"></rect><rect x="280" y="80" width="34" height="18"></rect><line x1="54" y1="89" x2="72" y2="89"></line><line x1="288" y1="89" x2="306" y2="89"></line></g><line x1="180" y1="116" x2="226" y2="66" stroke="#171614" stroke-width="1.6"></line><circle cx="226" cy="66" r="3" fill="#244a3c"></circle><circle cx="180" cy="116" r="5" fill="#f3efe6" stroke="#244a3c" stroke-width="1.8"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 11 · Dial</span><span class="tier3-plate-source">swiftcrossui.dev</span></div></a><a class="story-media" href="https://swiftcrossui.dev" tabindex="-1" aria-hidden="true"><img src="https://swiftcrossui.dev/images/og.jpg" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://swiftcrossui.dev">SwiftCrossUI</a></h2><p class="story-meta"><span class="story-source">swiftcrossui.dev</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50822639" aria-label="38 comments for SwiftCrossUI">38 comments</a></p><p class="story-excerpt">A SwiftUI-style framework for building native apps in Swift. Write your UI once and run it on macOS, Linux, Windows, iOS, Android and tvOS.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.12" stroke-width="1" fill="none"><line x1="0" y1="78" x2="360" y2="78"></line><line x1="224" y1="0" x2="224" y2="156"></line><circle cx="224" cy="78" r="22"></circle><circle cx="224" cy="78" r="58"></circle><circle cx="224" cy="78" r="78"></circle></g><circle cx="224" cy="78" r="40" fill="none" stroke="#4a3450" stroke-opacity="0.72" stroke-width="1.2" stroke-dasharray="5 3"></circle><path d="M 224 38 A 40 40 0 0 1 264 78 L 224 78 Z" fill="#4a3450" fill-opacity="0.18"></path><path d="M 50 98 Q 116 42 224 78 T 316 58" fill="none" stroke="#1c1a17" stroke-width="1.3"></path><path d="M 50 62 Q 134 108 224 78" fill="none" stroke="#4a3450" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="3 3"></path><circle cx="50" cy="98" r="3.2" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.3"></circle><circle cx="128" cy="61" r="3" fill="#f3efe6" stroke="#4a3450" stroke-width="1.3"></circle><circle cx="224" cy="78" r="5" fill="#4a3450"></circle><circle cx="316" cy="58" r="3" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 12 · Atlas</span><span class="tier3-plate-source">aisi.gov.uk</span></div></a><a class="story-media" href="https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges" tabindex="-1" aria-hidden="true"><img src="https://cdn.prod.website-files.com/663bd486c5e4c81588db7a48/6b17dd47ae5c36d5fee83763_Copy%20of%20Metacard%20(36).png" alt="" width="800" height="418" style="--img-w:800;--img-h:418" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges">Kimi K3.1 Pro performs comparably to Claude Mythos 5 on our new cyber ranges</a></h2><p class="story-meta"><span class="story-source">aisi.gov.uk</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50826435" aria-label="61 comments for Kimi K3.1 Pro performs comparably to Claude Mythos 5 on our new cyber ranges">61 comments</a></p><p class="story-excerpt">Kimi K3.1 Pro matches the performance of Claude Mythos 5 on our new cyber ranges – the first open weight model to reach this capability level.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://arstechnica.com/information-technology/2026/12/backblaze-customer-found-a-tracking-pixel-that-sent-user-file-names-to-linkedin/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.09" stroke-width="1" fill="none"><line x1="0" y1="28" x2="360" y2="28"></line><line x1="0" y1="54" x2="360" y2="54"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="106" x2="360" y2="106"></line><line x1="0" y1="132" x2="360" y2="132"></line><line x1="64" y1="0" x2="64" y2="156"></line><line x1="122" y1="0" x2="122" y2="156"></line><line x1="180" y1="0" x2="180" y2="156"></line><line x1="238" y1="0" x2="238" y2="156"></line><line x1="296" y1="0" x2="296" y2="156"></line></g><line x1="34" y1="110" x2="326" y2="110" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.3" stroke-width="1"><line x1="64" y1="110" x2="64" y2="115"></line><line x1="122" y1="110" x2="122" y2="115"></line><line x1="180" y1="110" x2="180" y2="115"></line><line x1="238" y1="110" x2="238" y2="115"></line><line x1="296" y1="110" x2="296" y2="115"></line></g><path d="M 42 98 L 82 90 L 122 95 L 162 74 L 200 82 L 238 58 L 276 68 L 316 52 L 316 110 L 42 110 Z" fill="#233d54" fill-opacity="0.14"></path><path d="M 42 92 L 82 97 L 122 84 L 162 88 L 200 72 L 238 78 L 276 86 L 316 76" fill="none" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1.1" stroke-dasharray="3 3"></path><path d="M 42 98 L 82 90 L 122 95 L 162 74 L 200 82 L 238 58 L 276 68 L 316 52" fill="none" stroke="#233d54" stroke-width="1.8"></path><line x1="238" y1="58" x2="238" y2="110" stroke="#233d54" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2"></line><circle cx="82" cy="90" r="3" fill="#f3efe6" stroke="#233d54" stroke-width="1.4"></circle><circle cx="162" cy="74" r="3" fill="#f3efe6" stroke="#233d54" stroke-width="1.4"></circle><circle cx="238" cy="58" r="3.4" fill="#f3efe6" stroke="#233d54" stroke-width="1.5"></circle><circle cx="316" cy="52" r="3.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 13 · Chart</span><span class="tier3-plate-source">arstechnica.com</span></div></a><a class="story-media" href="https://arstechnica.com/information-technology/2026/12/backblaze-customer-found-a-tracking-pixel-that-sent-user-file-names-to-linkedin/" tabindex="-1" aria-hidden="true"><img src="https://cdn.arstechnica.net/wp-content/uploads/2026/12/GettyImages-2213358269-1024x648.jpg" alt="" width="1024" height="648" style="--img-w:1024;--img-h:648" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://arstechnica.com/information-technology/2026/12/backblaze-customer-found-a-tracking-pixel-that-sent-user-file-names-to-linkedin/">Backblaze customer found a tracking pixel that sent user file names to LinkedIn</a></h2><p class="story-meta"><span class="story-source">arstechnica.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828924" aria-label="2 comments for Backblaze customer found a tracking pixel that sent user file names to LinkedIn">2 comments</a></p><p class="story-excerpt">Backblaze accidentally added a Facebook pixel to some website pages in 2021, too.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://github.com/google/anneal" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="0" y1="39" x2="360" y2="39"></line><line x1="0" y1="78" x2="360" y2="78"></line><line x1="0" y1="117" x2="360" y2="117"></line><line x1="120" y1="0" x2="120" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="312" y1="0" x2="312" y2="156"></line></g><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" fill="none"><line x1="48" y1="58" x2="130" y2="58"></line><line x1="48" y1="78" x2="122" y2="78"></line><line x1="48" y1="98" x2="130" y2="98"></line><line x1="48" y1="53" x2="48" y2="103"></line></g><circle cx="48" cy="58" r="2.5" fill="#171614"></circle><circle cx="48" cy="78" r="2.5" fill="#755320"></circle><circle cx="48" cy="98" r="2.5" fill="#171614"></circle><polygon points="216,66 290,92 216,118 142,92" fill="#755320" fill-opacity="0.18" stroke="#755320" stroke-width="1.2"></polygon><polygon points="216,52 290,78 216,104 142,78" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,90 142,64" fill="#755320" fill-opacity="0.84" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,64" fill="#faf8f4" fill-opacity="0.24"></polygon><circle cx="216" cy="64" r="3.5" fill="#faf8f4"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 14 · Repo</span><span class="tier3-plate-source">google/anneal</span></div></a><a class="story-media" href="https://github.com/google/anneal" tabindex="-1" aria-hidden="true"><img src="https://opengraph.githubassets.com/6cd2668d42e8c8f43a83b418a5c443f512216ec49d605593d11bd298111b8ce7/google/anneal" alt="" width="1200" height="600" style="--img-w:1200;--img-h:600" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://github.com/google/anneal">Anneal – Formal verification for Rust programs in Lean 4</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50818064" aria-label="205 comments for Anneal – Formal verification for Rust programs in Lean 4">205 comments</a></p><p class="story-excerpt">Formal verification for Rust programs in Lean 4. Contribute to google/anneal development by creating an account on GitHub.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><rect x="40" y="28" width="280" height="100" fill="#faf8f4" fill-opacity="0.55" stroke="#1c1a17" stroke-opacity="0.2" stroke-width="1"></rect><line x1="180" y1="36" x2="180" y2="120" stroke="#1c1a17" stroke-opacity="0.24" stroke-width="1"></line><rect x="52" y="40" width="40" height="40" fill="#7a2e25" fill-opacity="0.88"></rect><rect x="57" y="45" width="30" height="30" fill="none" stroke="#faf8f4" stroke-opacity="0.65" stroke-width="1"></rect><polygon points="72,51 81,60 72,69 63,60" fill="#faf8f4" fill-opacity="0.85"></polygon><g fill="#1c1a17" fill-opacity="0.17"><rect x="102" y="42" width="64" height="4"></rect><rect x="102" y="52" width="52" height="4"></rect><rect x="102" y="62" width="60" height="4"></rect><rect x="102" y="72" width="46" height="4"></rect><rect x="52" y="90" width="114" height="4"></rect><rect x="52" y="100" width="96" height="4"></rect><rect x="52" y="110" width="108" height="4"></rect></g><rect x="194" y="42" width="114" height="54" fill="#f3efe6" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></rect><rect x="194" y="42" width="4" height="54" fill="#7a2e25"></rect><g fill="#1c1a17" fill-opacity="0.2"><rect x="208" y="52" width="88" height="4"></rect><rect x="208" y="63" width="76" height="4"></rect><rect x="208" y="74" width="82" height="4"></rect><rect x="208" y="85" width="54" height="3"></rect></g><line x1="194" y1="110" x2="244" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><line x1="260" y1="110" x2="308" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><polygon points="252,106 256,110 252,114 248,110" fill="#7a2e25"></polygon></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 16 · Specimen</span><span class="tier3-plate-source">kodak.com</span></div></a><a class="story-media" href="https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/" tabindex="-1" aria-hidden="true"><img src="https://www.kodak.com/content/lp/_1200x630_crop_center-center_82_none/Kodak-logo.jpg?mtime=1742606190" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/">Kodak Revives Microfilm for Long-Term Records Preservation</a></h2><p class="story-meta"><span class="story-source">kodak.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50818663" aria-label="239 comments for Kodak Revives Microfilm for Long-Term Records Preservation">239 comments</a></p><p class="story-excerpt">Explore the lineup arriving in 2027 and how analog film can help preserve critical records for centuries.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.1" stroke-width="1" fill="none"><line x1="72" y1="0" x2="72" y2="156"></line><line x1="144" y1="0" x2="144" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="288" y1="0" x2="288" y2="156"></line></g><line x1="24" y1="78" x2="336" y2="78" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"><line x1="54" y1="74" x2="54" y2="82"></line><line x1="108" y1="74" x2="108" y2="82"></line><line x1="162" y1="74" x2="162" y2="82"></line><line x1="216" y1="74" x2="216" y2="82"></line><line x1="270" y1="74" x2="270" y2="82"></line><line x1="324" y1="74" x2="324" y2="82"></line></g><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78 Z" fill="#233d54" fill-opacity="0.14"></path><path d="M 32 78 C 72 114, 114 42, 158 78 C 202 114, 244 42, 288 78 C 304 91, 316 86, 328 78" fill="none" stroke="#1c1a17" stroke-opacity="0.36" stroke-width="1.1" stroke-dasharray="4 3"></path><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78" fill="none" stroke="#233d54" stroke-width="1.8"></path><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1"><line x1="88" y1="78" x2="88" y2="54"></line><line x1="200" y1="78" x2="200" y2="54"></line><line x1="292" y1="78" x2="292" y2="58"></line></g><circle cx="88" cy="54" r="3" fill="#171614"></circle><circle cx="200" cy="54" r="3.4" fill="#233d54"></circle><circle cx="292" cy="58" r="2.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 17 · Signal</span><span class="tier3-plate-source">krebsonsecurity.com</span></div></a><a class="story-media" href="https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/" tabindex="-1" aria-hidden="true"><img src="https://krebsonsecurity.com/wp-content/uploads/2026/12/ss-awstoys.png" alt="" width="653" height="485" style="--img-w:653;--img-h:485" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/">Microsoft Patches 1,300 Flaws, Warns of Exchange Zero-Day</a></h2><p class="story-meta"><span class="story-source">krebsonsecurity.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828392" aria-label="7 comments for Microsoft Patches 1,300 Flaws, Warns of Exchange Zero-Day">7 comments</a></p><p class="story-excerpt">Microsoft today released updates to plug more than 1,300 security holes in Windows and related software, the second-largest Patch Tuesday ever for Redmond.</p></article><div class="story-standard story-stack"><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://news.ycombinator.com/item?id=50820868">What are the best resources/examples for writing well?</a></h2><p class="story-meta"><span class="story-tag">Ask HN</span><span class="story-source">news.ycombinator.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50820868" aria-label="152 comments for Ask HN: What are the best resources/examples for writing well?">152 comments</a></p><p class="story-excerpt">In this age of AI and machine-written text, it can be hard to find suitable resources and examples to learn from, when needing to improve writing…</p></article><article class="story story-stacked"><a class="tier3-plate is-filler" href="https://www.daniellowengrub.com/blog/2026/11/29/vnp" data-auto-fill="true" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="0" y1="39" x2="360" y2="39"></line><line x1="0" y1="78" x2="360" y2="78"></line><line x1="0" y1="117" x2="360" y2="117"></line><line x1="120" y1="0" x2="120" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="312" y1="0" x2="312" y2="156"></line></g><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" fill="none"><line x1="48" y1="58" x2="130" y2="58"></line><line x1="48" y1="78" x2="122" y2="78"></line><line x1="48" y1="98" x2="130" y2="98"></line><line x1="48" y1="53" x2="48" y2="103"></line></g><circle cx="48" cy="58" r="2.5" fill="#171614"></circle><circle cx="48" cy="78" r="2.5" fill="#7a2e25"></circle><circle cx="48" cy="98" r="2.5" fill="#171614"></circle><polygon points="216,66 290,92 216,118 142,92" fill="#7a2e25" fill-opacity="0.18" stroke="#7a2e25" stroke-width="1.2"></polygon><polygon points="216,52 290,78 216,104 142,78" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,90 142,64" fill="#7a2e25" fill-opacity="0.84" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,64" fill="#faf8f4" fill-opacity="0.24"></polygon><circle cx="216" cy="64" r="3.5" fill="#faf8f4"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 18 · Schematic</span><span class="tier3-plate-source">daniellowengrub.com</span></div></a><h2 class="story-title"><a class="story-link" href="https://www.daniellowengrub.com/blog/2026/11/29/vnp">Understanding the VP ≠ VNP Proof</a></h2><p class="story-meta"><span class="story-source">daniellowengrub.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50774622" aria-label="27 comments for Understanding the VP ≠ VNP Proof">27 comments</a></p><p class="story-excerpt">The \(\mathrm{VP}\) vs. \(\mathrm{VNP}\) problem is the algebraic analog of the \(\mathrm{P}\) vs. \(\mathrm{NP}\) problem in complexity theory.</p></article></div></section><section class="band band-footer-tier" aria-label="News in brief and classifieds"><div class="briefs-panel"><h3 class="kicker">News in Brief</h3><div class="briefs-grid"><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://fragcoord.xyz/t/tf1bv2g5">The 10 Levels of Shader Math</a></h2><p class="story-meta"><span class="story-source">fragcoord.xyz</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50780575" aria-label="74 comments for The 10 Levels of Shader Math">74 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://bsky.app/profile/lexmcmenamin.com/post/3n4asozutyc2l">ChatGPT flattering a 17-year-old for fantasizing about carrying out a shooting</a></h2><p class="story-meta"><span class="story-source">bsky.app</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50828710" aria-label="9 comments for ChatGPT flattering a 17-year-old for fantasizing about carrying out a shooting">9 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://arxiv.org/abs/2612.13694">Quantum attacks on ECC within the block times of most cryptocurrencies</a></h2><p class="story-meta"><span class="story-source">arxiv.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50821821" aria-label="103 comments for Quantum attacks on ECC within the block times of most cryptocurrencies">103 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.msn.com/en-us/money/general/france-bill-would-jail-monero-and-crypto-mixer-users-for-five-years/ar-AA2jdC1s">France bill would jail Monero and crypto-mixer users for five years</a></h2><p class="story-meta"><span class="story-source">msn.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50826852" aria-label="155 comments for France bill would jail Monero and crypto-mixer users for five years">155 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://thestickerkitchen.com">The Sticker Kitchen – Turn one photo into fun, physical, vinyl stickers</a></h2><p class="story-meta"><span class="story-tag">Show HN</span><span class="story-source">thestickerkitchen.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50823019" aria-label="7 comments for Show HN: The Sticker Kitchen – Turn one photo into fun, physical, vinyl stickers">7 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://kyle.cascade.family/posts/solving-the-k8s-1m-problem/">Solving the K8s-1M Problem</a></h2><p class="story-meta"><span class="story-source">cascade.family</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50810026" aria-label="20 comments for Solving the K8s-1M Problem">20 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.bbc.com/news/articles/cmg46px4gee7o">Anthropic tries to block Claude from being used to crack security systems</a></h2><p class="story-meta"><span class="story-source">bbc.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50825328" aria-label="174 comments for Anthropic tries to block Claude from being used to crack security systems">174 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://web.eecs.umich.edu/~paulgrub/essay.html">Un cri de Cœur chiffré: restricting LLM usage for cryptography research is bad</a></h2><p class="story-meta"><span class="story-source">umich.edu</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50813672" aria-label="190 comments for Un cri de Cœur chiffré: restricting LLM usage for cryptography research is bad">190 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.cia.gov/resources/csi/static/Moon-Bounce-Elint.pdf">Moon Bounce Elint: The monitoring of Soviet radars by way of the moon [pdf]</a></h2><p class="story-meta"><span class="story-source">cia.gov</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50783705" aria-label="30 comments for Moon Bounce Elint: The monitoring of Soviet radars by way of the moon [pdf]">30 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://commonplace-technologies.github.io/kernel/testbed/">A modeling kernel for architecture based on paper surfaces, built solo</a></h2><p class="story-meta"><span class="story-tag">Show HN</span><span class="story-source">commonplace-technologies.github.io</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50822260" aria-label="0 comments for Show HN: A modeling kernel for architecture based on paper surfaces, built solo">0 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://twitter.com/paulmillr/status/2129049156719427881">Chrome switched config signing from P-256 to hybrid post-quantum MLDSA and P-256</a></h2><p class="story-meta"><span class="story-source">twitter.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50771154" aria-label="84 comments for Chrome switched config signing from P-256 to hybrid post-quantum MLDSA and P-256">84 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://asteriskmag.com/issues/16/we-are-all-playable-characters">We Are All Playable Characters</a></h2><p class="story-meta"><span class="story-source">asteriskmag.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50820041" aria-label="77 comments for We Are All Playable Characters">77 comments</a></p></article></div></div><aside class="sidebar-panel"><div class="classifieds-box"><h3 class="kicker">Classifieds</h3><section class="job"><p><a href="https://questdb.com/careers/core-database-engineer/"><strong>QuestDB (YC S20) Is Hiring</strong> a Core Database Engineer</a> <code>questdb.com</code></p></section><section class="job"><p><a href="https://jobs.ashbyhq.com/zeit-ai/92c655b7-3369-4a8d-8bff-07c53beda593"><strong>Zeit AI (YC S24) is hiring</strong> a product engineer (London)</a> <code>ashbyhq.com</code></p></section><section class="job"><p><a href="https://www.runconverge.com/careers/product-engineer"><strong>Converge (YC S23) is hiring</strong> a product engineer (NYC)</a> <code>runconverge.com</code></p></section></div><footer class="imprint"><div class="imprint-header"><svg class="imprint-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="4" fill="#faf8f4"></rect><rect x="2.5" y="2.5" width="59" height="59" rx="2" fill="none" stroke="#171614" stroke-width="3"></rect><rect x="7.5" y="7.5" width="49" height="49" fill="none" stroke="#171614" stroke-width="1.2"></rect><path fill="#171614" d="M10.92 41.17 L10.92 39.35 L14.67 39.15 L16.43 39.15 L20.18 39.35 L20.18 41.17 Z M13.10 41.17 Q13.13 39.77 13.14 38.37 Q13.16 36.97 13.16 35.56 Q13.16 34.14 13.16 32.74 L13.16 31.20 Q13.16 29.77 13.16 28.37 Q13.16 26.97 13.14 25.56 Q13.13 24.15 13.10 22.77 L18.11 22.77 Q18.11 24.17 18.10 25.62 Q18.08 27.06 18.08 28.50 Q18.08 29.94 18.08 31.40 L18.08 32.41 Q18.08 33.89 18.08 35.36 Q18.08 36.83 18.10 38.27 Q18.11 39.71 18.11 41.17 Z M15.76 32.71 L15.76 30.84 L26.82 30.84 L26.82 32.71 Z M22.40 41.17 L22.40 39.35 L26.09 39.15 L27.86 39.15 L31.66 39.35 L31.66 41.17 Z M24.44 41.17 Q24.47 39.74 24.48 38.30 Q24.50 36.86 24.50 35.39 Q24.50 33.92 24.50 32.41 L24.50 31.40 Q24.50 29.94 24.50 28.50 Q24.50 27.06 24.48 25.63 Q24.47 24.20 24.44 22.77 L29.45 22.77 Q29.45 24.15 29.44 25.56 Q29.42 26.97 29.42 28.37 Q29.42 29.77 29.42 31.20 L29.42 32.74 Q29.42 34.14 29.42 35.54 Q29.42 36.94 29.44 38.34 Q29.45 39.74 29.45 41.17 Z M10.92 24.57 L10.92 22.77 L20.18 22.77 L20.18 24.57 L16.43 24.79 L14.67 24.79 Z M22.40 24.57 L22.40 22.77 L31.66 22.77 L31.66 24.57 L27.86 24.79 L26.09 24.79 Z M33.76 41.17 L33.76 39.35 L36.68 39.15 L37.74 39.15 L41.10 39.35 L41.10 41.17 Z M36.14 41.17 L36.14 23.64 L37.77 23.64 L38.13 32.74 L38.13 41.17 Z M45.75 24.57 L45.75 22.77 L53.08 22.77 L53.08 24.57 L50.26 24.79 L49.22 24.79 Z M47.62 41.23 L37.85 26.25 L37.15 26.25 L36.42 24.68 L33.99 24.59 L33.99 22.77 L40.79 22.77 L49.08 35.49 L49.02 35.57 L48.74 30.28 L48.74 22.77 L50.73 22.77 L50.73 41.23 Z"></path></svg><span class="imprint-title">Paper HN</span><span class="imprint-sub">Colophon</span></div><p>Based on <a href="https://github.com/wolfgang42/paper-hn">paper-hn</a> by <a href="https://www.wolfgangfaust.com">Wolfgang Faust</a>.&ensp;
+Data from <a href="https://news.ycombinator.com">Hacker News</a>.&ensp;
+Inspired by <a href="https://unim.press">The Unim.press</a>.</p><div class="imprint-actions"><button class="imprint-shot-btn" id="shot-btn" type="button" title="Download full-page broadsheet PNG"><svg class="imprint-shot-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><span id="shot-label">Save front page as image</span></button></div></footer></aside></section></main></div><script>(function() {
+	const band = document.querySelector('.band-standard');
+
+	function balanceTier3() {
+		if (!band) return;
+		const slots = Array.from(band.children);
+		if (!slots.length) return;
+		const fillers = Array.from(band.querySelectorAll('.tier3-plate[data-auto-fill]'));
+		if (!fillers.length) return;
+
+		for (const filler of fillers) {
+			filler.hidden = true;
+			filler.style.height = '';
+		}
+
+		const rows = [];
+		for (const slot of slots) {
+			const rect = slot.getBoundingClientRect();
+			if (rect.width === 0 && rect.height === 0) continue;
+			let row = rows.find((r) => Math.abs(r.top - rect.top) < 12);
+			if (!row) {
+				row = { top: rect.top, items: [] };
+				rows.push(row);
+			}
+			row.items.push({ el: slot, rect });
+		}
+
+		const GAP_MARGIN = 11;
+		const MIN_PLATE_HEIGHT = 68;
+		const MAX_PLATE_HEIGHT = 140;
+		const toShow = [];
+
+		for (const row of rows) {
+			if (row.items.length < 2) continue;
+			for (const item of row.items) {
+				const filler = item.el.querySelector('.tier3-plate[data-auto-fill]');
+				if (!filler) continue;
+				const style = window.getComputedStyle(item.el);
+				const padBottom = parseFloat(style.paddingBottom) || 0;
+				const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+				const innerBottom = item.rect.bottom - padBottom - borderBottom;
+				const owner = filler.parentElement;
+				let contentBottom = item.rect.top;
+				if (owner) {
+					for (const child of owner.children) {
+						if (child === filler || child.hidden) continue;
+						const cRect = child.getBoundingClientRect();
+						if (cRect.bottom > contentBottom) contentBottom = cRect.bottom;
+					}
+				}
+				const plateHeight = Math.floor(innerBottom - contentBottom - GAP_MARGIN);
+				if (plateHeight >= MIN_PLATE_HEIGHT) {
+					toShow.push({ filler, height: Math.min(plateHeight, MAX_PLATE_HEIGHT) });
+				}
+			}
+		}
+
+		for (const { filler, height } of toShow) {
+			filler.style.height = `${height}px`;
+			filler.hidden = false;
+		}
+	}
+
+	window.__paperHnBalanceTier3 = balanceTier3;
+
+	function fallbackStoryMedia(img) {
+		const media = img && img.parentElement;
+		if (!media || !media.classList.contains('story-media')) return;
+		const story = media.closest('.story');
+		if (story) story.classList.remove('is-portrait');
+		const fallback = media.previousElementSibling;
+		if (fallback) fallback.hidden = false;
+		media.remove();
+		if (story && story.classList.contains('story-standard')) balanceTier3();
+	}
+
+	function isSuitableLoadedImage(img) {
+		const w = img ? img.naturalWidth : 0;
+		const h = img ? img.naturalHeight : 0;
+		if (!w || !h) return false;
+		const story = img.closest('.story');
+		const ratio = w / h;
+		if (story && story.classList.contains('story-lead')) {
+			return w >= 360 && h >= 200 && ratio >= 0.65 && ratio <= 3.0;
+		}
+		if (story && (story.classList.contains('story-colead') || story.classList.contains('story-feature'))) {
+			return w >= 280 && h >= 150 && ratio >= 0.45 && ratio <= 3.5;
+		}
+		return w >= 200 && h >= 120 && ratio >= 0.35 && ratio <= 4.0;
+	}
+
+	// Fall back to generated cards for undersized/malformed images, and
+	// use side-by-side layout only for distinctly tall card images.
+	function inspectStoryImage(img) {
+		if (!img || !img.naturalWidth || !img.naturalHeight) return;
+		if (!isSuitableLoadedImage(img)) {
+			fallbackStoryMedia(img);
+			return;
+		}
+		const card = img.closest('.story-card');
+		if (!card) return;
+		const isPortrait = img.naturalHeight / img.naturalWidth > 1.2;
+		const changed = card.classList.contains('is-portrait') !== isPortrait;
+		card.classList.toggle('is-portrait', isPortrait);
+		if (changed && card.classList.contains('story-standard')) balanceTier3();
+	}
+	const storyImages = document.querySelectorAll('.story-media img');
+	storyImages.forEach((img) => {
+		if (img.complete && img.naturalWidth > 0) inspectStoryImage(img);
+		else img.addEventListener('load', () => inspectStoryImage(img), { once: true });
+	});
+
+	if (band) {
+		balanceTier3();
+		if (document.fonts && document.fonts.ready) {
+			document.fonts.ready.then(balanceTier3).catch(() => {});
+		}
+		band.querySelectorAll('.story-media img').forEach((img) => {
+			if (!img.complete) {
+				img.addEventListener('load', balanceTier3, { once: true });
+				img.addEventListener('error', balanceTier3, { once: true });
+			}
+		});
+		let rafId = 0;
+		const scheduleBalance = () => {
+			if (rafId) cancelAnimationFrame(rafId);
+			rafId = requestAnimationFrame(() => {
+				rafId = 0;
+				balanceTier3();
+			});
+		};
+		if (typeof ResizeObserver === 'function') {
+			let lastWidth = Math.round(band.getBoundingClientRect().width);
+			const ro = new ResizeObserver((entries) => {
+				const nextWidth = Math.round(entries[0]?.contentRect?.width || 0);
+				if (nextWidth && nextWidth !== lastWidth) {
+					lastWidth = nextWidth;
+					scheduleBalance();
+				}
+			});
+			ro.observe(band);
+		} else {
+			window.addEventListener('resize', scheduleBalance);
+		}
+	}
+})();
+
+window.__PAPER_HN__ = {"current":"2026-12-09","basePath":"..","editions":["2026-12-03","2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09"],"isRoot":false};
+(function() {
+	const state = window.__PAPER_HN__;
+	if (!state || !state.current) return;
+
+	const trigger = document.getElementById('cal-trigger');
+	const popover = document.getElementById('cal-popover');
+	const grid = document.getElementById('cal-grid');
+	const monthLabel = document.getElementById('cal-month-label');
+	const prevMonthBtn = document.getElementById('cal-prev-month');
+	const nextMonthBtn = document.getElementById('cal-next-month');
+	const countEl = document.getElementById('cal-count');
+	const latestFooterLink = document.getElementById('cal-latest-link');
+	const prevLink = document.getElementById('nav-prev');
+	const nextLink = document.getElementById('nav-next');
+	const latestLink = document.getElementById('nav-latest');
+
+	let editionList = Array.isArray(state.editions) ? [...new Set(state.editions)].sort() : [state.current];
+	let editionSet = new Set(editionList);
+
+	const [curY, curM] = state.current.split('-').map(Number);
+	let viewYear = curY;
+	let viewMonth = curM - 1; // 0-indexed
+
+	const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+	const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+	const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+	function editionUrl(key) {
+		return `${state.basePath}/editions/${key}.html`;
+	}
+	function shortLabel(key) {
+		const parts = key.split('-').map(Number);
+		return `${SHORT_MONTHS[parts[1] - 1]} ${parts[2]}`;
+	}
+
+	function syncPrevNext() {
+		const idx = editionList.indexOf(state.current);
+		const prev = idx > 0 ? editionList[idx - 1] : null;
+		const next = idx >= 0 && idx < editionList.length - 1 ? editionList[idx + 1] : null;
+		const latest = editionList[editionList.length - 1];
+
+		if (prevLink) {
+			if (prev) {
+				prevLink.href = editionUrl(prev);
+				prevLink.textContent = `← ${shortLabel(prev)}`;
+				prevLink.title = `Previous edition (${prev})`;
+				prevLink.classList.remove('is-disabled');
+				prevLink.removeAttribute('aria-disabled');
+				prevLink.removeAttribute('tabindex');
+			} else {
+				prevLink.href = '#';
+				prevLink.textContent = '← Prev';
+				prevLink.classList.add('is-disabled');
+				prevLink.setAttribute('aria-disabled', 'true');
+				prevLink.setAttribute('tabindex', '-1');
+			}
+		}
+		if (nextLink) {
+			if (next) {
+				nextLink.href = editionUrl(next);
+				nextLink.textContent = `${shortLabel(next)} →`;
+				nextLink.title = `Next edition (${next})`;
+				nextLink.classList.remove('is-disabled');
+				nextLink.removeAttribute('aria-disabled');
+				nextLink.removeAttribute('tabindex');
+			} else {
+				nextLink.href = '#';
+				nextLink.textContent = 'Next →';
+				nextLink.classList.add('is-disabled');
+				nextLink.setAttribute('aria-disabled', 'true');
+				nextLink.setAttribute('tabindex', '-1');
+			}
+		}
+
+		for (const link of [latestLink, latestFooterLink]) {
+			if (!link) continue;
+			link.href = editionUrl(latest);
+			link.hidden = latest === state.current;
+		}
+	}
+
+	function renderCalendar() {
+		monthLabel.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+		grid.innerHTML = '';
+
+		for (const d of DOW) {
+			const el = document.createElement('div');
+			el.className = 'cal-dow';
+			el.textContent = d;
+			grid.appendChild(el);
+		}
+
+		const firstDow = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+		const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+		for (let i = 0; i < firstDow; i++) {
+			const empty = document.createElement('span');
+			empty.className = 'cal-day';
+			grid.appendChild(empty);
+		}
+
+		const ym = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+		for (let day = 1; day <= daysInMonth; day++) {
+			const key = `${ym}-${String(day).padStart(2, '0')}`;
+			if (key === state.current) {
+				const span = document.createElement('span');
+				span.className = 'cal-day is-current';
+				span.textContent = String(day);
+				span.setAttribute('aria-current', 'date');
+				grid.appendChild(span);
+			} else if (editionSet.has(key)) {
+				const link = document.createElement('a');
+				link.className = 'cal-day is-available';
+				link.href = editionUrl(key);
+				link.textContent = String(day);
+				link.title = `Open edition ${key}`;
+				grid.appendChild(link);
+			} else {
+				const span = document.createElement('span');
+				span.className = 'cal-day';
+				span.textContent = String(day);
+				grid.appendChild(span);
+			}
+		}
+
+		const firstKey = editionList[0] || state.current;
+		const lastKey = editionList[editionList.length - 1] || state.current;
+		const [minY, minM] = firstKey.split('-').map(Number);
+		const [maxY, maxM] = lastKey.split('-').map(Number);
+		prevMonthBtn.disabled = viewYear < minY || (viewYear === minY && viewMonth <= minM - 1);
+		nextMonthBtn.disabled = viewYear > maxY || (viewYear === maxY && viewMonth >= maxM - 1);
+
+		countEl.textContent = `${editionList.length} ${editionList.length === 1 ? 'edition' : 'editions'}`;
+	}
+
+	function setOpen(open) {
+		popover.hidden = !open;
+		trigger.setAttribute('aria-expanded', String(open));
+		if (open) renderCalendar();
+	}
+
+	trigger.addEventListener('click', (e) => {
+		e.stopPropagation();
+		setOpen(popover.hidden);
+	});
+	prevMonthBtn.addEventListener('click', () => {
+		viewMonth -= 1;
+		if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+		renderCalendar();
+	});
+	nextMonthBtn.addEventListener('click', () => {
+		viewMonth += 1;
+		if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+		renderCalendar();
+	});
+	document.addEventListener('click', (e) => {
+		if (!popover.hidden && !popover.contains(e.target) && !trigger.contains(e.target)) {
+			setOpen(false);
+		}
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && !popover.hidden) {
+			setOpen(false);
+			trigger.focus();
+			return;
+		}
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+		if (e.key === '[' && prevLink && !prevLink.classList.contains('is-disabled')) {
+			window.location.href = prevLink.href;
+		} else if (e.key === ']' && nextLink && !nextLink.classList.contains('is-disabled')) {
+			window.location.href = nextLink.href;
+		}
+	});
+
+	syncPrevNext();
+
+	if (window.location.protocol !== 'file:') {
+		fetch(`${state.basePath}/editions.json`, { cache: 'no-cache' })
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data) => {
+				const list = Array.isArray(data) ? data : data?.editions;
+				if (!Array.isArray(list) || !list.length) return;
+				const published = list.filter(key => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key));
+				editionList = [...new Set([...editionList, ...published])].sort();
+				const latest = editionList.at(-1);
+				if (state.isRoot && latest > state.current) {
+					window.location.replace(editionUrl(latest));
+					return;
+				}
+				editionSet = new Set(editionList);
+				syncPrevNext();
+				if (!popover.hidden) renderCalendar();
+			})
+			.catch(() => {});
+	}
+})();
+
+(function() {
+	const shotBtn = document.getElementById('shot-btn');
+	if (!shotBtn) return;
+	let loader = null;
+	shotBtn.addEventListener('click', () => {
+		if (typeof window.__paperHnCapture === 'function') {
+			window.__paperHnCapture(shotBtn);
+			return;
+		}
+		const labelEl = shotBtn.querySelector('#shot-label');
+		const idleText = labelEl ? labelEl.textContent : 'Save front page as image';
+		shotBtn.disabled = true;
+		if (labelEl) labelEl.textContent = 'Loading…';
+		if (!loader) {
+			const basePath = (window.__PAPER_HN__ && typeof window.__PAPER_HN__.basePath === 'string') ? window.__PAPER_HN__.basePath : '.';
+			loader = new Promise((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = `${basePath}/assets/screenshot.js`;
+				script.onload = () => typeof window.__paperHnCapture === 'function' ? resolve() : reject(new Error('Screenshot helper unavailable'));
+				script.onerror = () => reject(new Error('Could not load screenshot helper'));
+				document.head.appendChild(script);
+			});
+		}
+		loader.then(() => {
+			if (labelEl) labelEl.textContent = idleText;
+			shotBtn.disabled = false;
+			window.__paperHnCapture(shotBtn);
+		}).catch(() => {
+			loader = null;
+			shotBtn.disabled = false;
+			if (labelEl) labelEl.textContent = 'Could not save image';
+			setTimeout(() => { if (labelEl) labelEl.textContent = idleText; }, 3000);
+		});
+	});
+})();</script></body></html>
