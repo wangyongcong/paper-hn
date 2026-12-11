@@ -1,0 +1,1372 @@
+<!DOCTYPE html><html lang="en"><head><title>Paper HN — 2026-12-11</title><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="../favicon.svg"><link rel="icon" type="image/png" sizes="256x256" href="../favicon.png"><link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&amp;display=swap" crossorigin="anonymous"><style>:root {
+	--paper: #faf8f4;
+	--paper-raised: #ffffff;
+	--paper-tint: #efebe1;
+	--ink: #171614;
+	--ink-muted: #58524a;
+	--rule: #1c1a17;
+	--rule-light: #d5cfc4;
+	--font-serif: "Source Serif 4", "Times New Roman", Times, serif;
+	--font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+html { background: var(--paper); color: var(--ink) }
+body {
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-serif);
+	font-variant-numeric: lining-nums;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+a:link, a:visited { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline }
+
+.page {
+	max-width: 1320px;
+	margin: 0 auto;
+	padding: 1.5rem 1.75rem 3.5rem;
+}
+
+/* Masthead */
+.masthead {
+	margin-bottom: 1.5rem;
+}
+.masthead-title {
+	font-size: clamp(2.4rem, 5vw, 3.75rem);
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-align: center;
+	margin: 0 0 0.75rem;
+}
+.mastspan {
+	position: relative;
+	border-top: 1px solid var(--rule);
+	border-bottom: 3px double var(--rule);
+	padding: 0.45rem 0.25rem;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.35;
+}
+.mast-meta {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	font-family: var(--font-sans);
+	font-variant-numeric: lining-nums tabular-nums;
+	letter-spacing: 0.04em;
+}
+.mast-meta-text {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.6rem;
+}
+.mast-seal-link {
+	display: inline-flex;
+	flex-shrink: 0;
+	line-height: 0;
+	border-radius: 3px;
+	transition: opacity 140ms ease;
+}
+.mast-seal-link:hover {
+	text-decoration: none;
+	opacity: 0.78;
+}
+.mast-seal-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.mast-seal-icon {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+.issue-number {
+	font-weight: 600;
+	font-size: 0.84rem;
+	color: var(--ink);
+}
+.edition-label {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+
+/* Archive Calendar Navigation */
+.edition-nav {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-family: var(--font-sans);
+	font-size: 0.8125rem;
+}
+.nav-link, .cal-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.28rem 0.6rem;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper-raised);
+	color: var(--ink);
+	font: inherit;
+	line-height: 1.2;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+.nav-link:hover, .cal-trigger:hover {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+	text-decoration: none;
+}
+.nav-link.is-disabled {
+	opacity: 0.38;
+	pointer-events: none;
+	background: transparent;
+}
+.cal-trigger {
+	font-family: var(--font-serif);
+	font-variant-numeric: lining-nums tabular-nums;
+	font-weight: 700;
+	font-size: 0.875rem;
+	border-color: var(--rule);
+}
+.cal-trigger:focus-visible, .nav-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+.cal-caret {
+	font-family: var(--font-sans);
+	font-size: 0.7rem;
+	opacity: 0.75;
+}
+.edition-date-short { display: none }
+.nav-link.latest-pill {
+	background: var(--ink);
+	color: var(--paper);
+	border-color: var(--ink);
+	font-weight: 600;
+}
+.nav-link.latest-pill:hover {
+	background: #33302b;
+	color: var(--paper);
+}
+.nav-link[hidden] { display: none }
+
+.cal-popover {
+	position: absolute;
+	top: calc(100% + 0.45rem);
+	right: 0;
+	z-index: 40;
+	width: 268px;
+	background: var(--paper-raised);
+	border: 1.5px solid var(--rule);
+	box-shadow: 0 10px 28px rgba(23, 22, 20, 0.14);
+	padding: 0.75rem;
+	font-family: var(--font-sans);
+}
+.cal-popover[hidden] { display: none }
+.cal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-bottom: 0.55rem;
+	margin-bottom: 0.5rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.cal-month-label {
+	font-family: var(--font-serif);
+	font-weight: 700;
+	font-size: 0.95rem;
+	letter-spacing: 0.01em;
+}
+.cal-step {
+	width: 28px;
+	height: 26px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--rule-light);
+	border-radius: 3px;
+	background: var(--paper);
+	color: var(--ink);
+	cursor: pointer;
+	font-size: 0.75rem;
+}
+.cal-step:hover:not(:disabled) {
+	border-color: var(--rule);
+	background: var(--paper-tint);
+}
+.cal-step:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.cal-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 3px;
+	text-align: center;
+}
+.cal-dow {
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	color: var(--ink-muted);
+	padding-bottom: 0.25rem;
+}
+.cal-day {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	font-size: 0.78rem;
+	border-radius: 3px;
+	color: var(--ink-muted);
+	opacity: 0.38;
+	font-variant-numeric: tabular-nums;
+}
+.cal-day.is-available {
+	opacity: 1;
+	color: var(--ink);
+	background: var(--paper-tint);
+	font-weight: 600;
+	border: 1px solid transparent;
+}
+.cal-day.is-available:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.cal-day.is-current {
+	opacity: 1;
+	background: var(--ink);
+	color: var(--paper);
+	font-weight: 700;
+}
+.cal-footer {
+	margin-top: 0.6rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--rule-light);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 0.72rem;
+	color: var(--ink-muted);
+}
+.cal-footer a {
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* Broadsheet 12-Track Grid */
+.broadsheet {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+.band {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	border-bottom: 1px solid var(--rule-light);
+}
+.band-banner {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-features {
+	border-bottom: 2px solid var(--rule);
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+.band-standard {
+	border-bottom: 3px double var(--rule);
+	padding-bottom: 0.25rem;
+	margin-bottom: 1.5rem;
+}
+.band-footer-tier {
+	border-bottom: none;
+}
+
+/* Shared Story Typography */
+.story {
+	min-width: 0;
+}
+.story-title {
+	margin: 0 0 0.45rem;
+	line-height: 1.18;
+	text-wrap: balance;
+}
+.story-link {
+	display: block;
+	overflow-wrap: anywhere;
+}
+.story-link:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 3px;
+	text-decoration: underline;
+}
+.story-media {
+	display: block;
+	margin-bottom: 0.65rem;
+	overflow: hidden;
+}
+.story-media img {
+	--media-max-h: 175px;
+	display: block;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	margin: 0 auto;
+	transition: filter 180ms ease;
+}
+.story-media img[width][height] {
+	width: min(100%, calc(var(--img-w) * 1px), calc(var(--media-max-h) * var(--img-w) / var(--img-h)));
+	height: auto;
+	aspect-ratio: var(--img-w) / var(--img-h);
+}
+.story-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.2rem 0.45rem;
+	margin: 0 0 0.55rem;
+	font: 0.8125rem/1.35 var(--font-sans);
+	color: var(--ink-muted);
+}
+.story-meta:last-child {
+	margin-bottom: 0;
+}
+.story-tag {
+	display: inline-block;
+	font-size: 0.625rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink);
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	padding: 0 0.32rem;
+	line-height: 1.45;
+	white-space: nowrap;
+}
+.story-meta .discussion {
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+	text-decoration-thickness: 0.07em;
+}
+.story-excerpt {
+	margin: 0;
+	font-size: 0.96rem;
+	line-height: 1.55;
+	text-align: left;
+	text-wrap: pretty;
+	overflow-wrap: break-word;
+}
+.story-comment-quote {
+	margin: 0;
+	padding-left: 0.85rem;
+	border-left: 2px solid var(--rule);
+}
+.story-comment-quote .story-excerpt {
+	font-style: italic;
+}
+.story-comment-byline {
+	margin-top: 0.45rem;
+	font: 500 0.72rem/1.35 var(--font-sans);
+	letter-spacing: 0.02em;
+	color: var(--ink-muted);
+}
+.story-comment-byline a {
+	color: var(--ink);
+	text-decoration: underline;
+	text-underline-offset: 0.16em;
+	text-decoration-thickness: 0.07em;
+}
+
+/* Tier 1: Banner (8/12 + 4/12) */
+.story-lead {
+	grid-column: span 8;
+	padding-right: 1.5rem;
+}
+.story-lead .story-title {
+	font-size: clamp(1.85rem, 2.7vw, 2.55rem);
+	line-height: 1.1;
+	margin-bottom: 0.75rem;
+}
+.lead-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	gap: 1.25rem;
+	align-items: start;
+}
+.story-lead .story-media {
+	margin-bottom: 0;
+}
+.story-lead .story-media img {
+	--media-max-h: 300px;
+	max-height: var(--media-max-h);
+	filter: none;
+}
+.story-source-card {
+	position: relative;
+	display: block;
+	width: 100%;
+	min-height: 8rem;
+	aspect-ratio: 16 / 9;
+	border: 1px solid var(--rule-light);
+	background: var(--paper-tint);
+	color: var(--ink);
+	overflow: hidden;
+	transition: border-color 180ms ease;
+}
+.story-source-card:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.story-source-card[hidden] { display: none }
+.story-lead .story-source-card {
+	max-height: 300px;
+}
+.story-card .story-source-card {
+	max-height: 175px;
+	margin-bottom: 0.65rem;
+}
+.story-source-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transition: filter 180ms ease;
+}
+.story-source-folio {
+	position: absolute;
+	top: 0.6rem;
+	right: 0.6rem;
+	background: var(--ink);
+	color: var(--paper);
+	font: 700 0.58rem/1.2 var(--font-sans);
+	letter-spacing: 0.1em;
+	padding: 0.18rem 0.42rem;
+	font-variant-numeric: tabular-nums;
+}
+.story-source-plate {
+	position: absolute;
+	left: 0.7rem;
+	bottom: 0.7rem;
+	max-width: calc(100% - 1.4rem);
+	padding: 0.34rem 0.62rem 0.4rem;
+	background: var(--paper);
+	border: 1px solid var(--rule);
+	box-shadow: 2px 2px 0 rgba(23, 22, 20, 0.14);
+	display: flex;
+	flex-direction: column;
+	gap: 0.06rem;
+}
+.story-source-kicker {
+	font: 700 0.56rem/1.2 var(--font-sans);
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.story-source-domain {
+	font: 700 0.96rem/1.15 var(--font-serif);
+	color: var(--ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.story-lead .story-source-domain {
+	font-size: 1.06rem;
+}
+.story-lead .story-excerpt {
+	font-size: 1rem;
+	line-height: 1.56;
+}
+.story-lead .story-excerpt + .story-excerpt {
+	margin-top: 0.65rem;
+}
+.lead-deck {
+	margin: 0 0 0.65rem;
+	font-size: 1.08rem;
+	line-height: 1.42;
+	font-style: italic;
+	color: var(--ink-muted);
+	text-align: left;
+}
+.story-lead.is-no-digest .story-title {
+	margin-bottom: 0.55rem;
+}
+.story-lead.is-no-digest .lead-body {
+	grid-template-columns: 1fr;
+	gap: 0.75rem;
+}
+.story-lead.is-no-digest .story-meta {
+	margin-bottom: 0;
+}
+.story-lead.is-no-digest .story-media img {
+	--media-max-h: 360px;
+}
+.story-lead.is-no-digest .story-source-card {
+	max-height: 340px;
+}
+
+.story-colead {
+	grid-column: span 4;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+}
+.story-colead .story-title {
+	font-size: clamp(1.35rem, 1.8vw, 1.65rem);
+}
+.story-colead .story-media img {
+	--media-max-h: 175px;
+	max-height: var(--media-max-h);
+	filter: none;
+}
+
+/* Adaptive card layout: landscape stacks media on top; portrait puts title on row 1, meta on row 2, digest + image side-by-side on row 3 */
+.story-card {
+	display: flex;
+	flex-direction: column;
+}
+.story-card.is-portrait {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	grid-template-rows: auto auto 1fr;
+	grid-template-areas:
+		"title title"
+		"meta meta"
+		"excerpt media";
+	column-gap: 0.95rem;
+	row-gap: 0;
+	align-items: start;
+	align-content: start;
+}
+.story-card.is-portrait .story-title {
+	grid-area: title;
+	margin-bottom: 0.35rem;
+}
+.story-card.is-portrait .story-meta {
+	grid-area: meta;
+	margin-bottom: 0.65rem;
+}
+.story-card.is-portrait .story-excerpt,
+.story-card.is-portrait .story-comment-quote {
+	grid-area: excerpt;
+	min-width: 0;
+}
+.story-card.is-portrait .story-media {
+	grid-area: media;
+	margin-bottom: 0;
+}
+.story-card.is-portrait .story-media img {
+	--media-max-h: 245px;
+	max-height: var(--media-max-h);
+	margin: 0 0 0 auto;
+}
+.story-standard.story-card.is-portrait {
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+	column-gap: 0.75rem;
+}
+.story-standard.story-card.is-portrait .story-media img {
+	--media-max-h: 205px;
+	max-height: var(--media-max-h);
+}
+
+/* Tier 2: Secondary Features (3 x 4/12) */
+.story-feature {
+	grid-column: span 4;
+	padding: 0 1.25rem;
+}
+.story-feature:nth-child(3n+1) { padding-left: 0 }
+.story-feature:nth-child(3n) { padding-right: 0 }
+.story-feature:not(:nth-child(3n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-feature .story-title {
+	font-size: 1.28rem;
+}
+.story-feature .story-media img,
+.story-feature .story-source-art {
+	filter: grayscale(100%);
+}
+.story-feature .story-media img {
+	--media-max-h: 175px;
+	max-height: var(--media-max-h);
+}
+.story-feature:hover .story-media img,
+.story-feature:hover .story-source-art,
+.story-feature:focus-within .story-media img,
+.story-feature:focus-within .story-source-art {
+	filter: none;
+}
+
+/* Tier 3: Standard Grid (4 x 3/12 per row, with stacked text-only columns) */
+.story-standard {
+	grid-column: span 3;
+	padding: 0 1.1rem 1.35rem;
+	margin-bottom: 1.35rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.story-standard:nth-child(4n+1) { padding-left: 0 }
+.story-standard:nth-child(4n) { padding-right: 0 }
+.story-standard:not(:nth-child(4n+1)) {
+	border-left: 1px solid var(--rule-light);
+}
+.story-standard:nth-last-child(-n+4) {
+	border-bottom: none;
+	margin-bottom: 0;
+	padding-bottom: 1.25rem;
+}
+.story-standard .story-title {
+	font-size: 1.08rem;
+	line-height: 1.24;
+}
+.story-standard .story-media img {
+	--media-max-h: 140px;
+	max-height: var(--media-max-h);
+	filter: grayscale(100%);
+}
+.story-standard:hover .story-media img,
+.story-standard:focus-within .story-media img {
+	filter: none;
+}
+.story-standard .story-excerpt {
+	font-size: 0.91rem;
+	line-height: 1.48;
+}
+.story-standard .story-comment-quote {
+	padding-left: 0.68rem;
+	border-left-width: 1.5px;
+}
+.story-standard .story-comment-byline {
+	margin-top: 0.35rem;
+	font-size: 0.68rem;
+}
+.story-stacked .story-comment-quote {
+	padding-left: 0.6rem;
+	border-left-width: 1.5px;
+}
+.story-stacked .story-comment-byline {
+	margin-top: 0.28rem;
+	font-size: 0.66rem;
+}
+.story-stack {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: 0.8rem;
+}
+.story-stacked {
+	padding-top: 0.8rem;
+	border-top: 1px solid var(--rule-light);
+}
+.story-stacked:first-child {
+	padding-top: 0;
+	border-top: none;
+}
+.story-stacked:last-child {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+}
+.story-stacked .story-title {
+	font-size: 1.06rem;
+	line-height: 1.24;
+}
+.tier3-plate {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	border: 1px solid var(--rule-light);
+	background: #f3efe6;
+	color: var(--ink);
+	overflow: hidden;
+	transition: border-color 180ms ease;
+}
+.tier3-plate[hidden] { display: none }
+.tier3-plate:hover {
+	border-color: var(--rule);
+	text-decoration: none;
+}
+.tier3-plate.is-media {
+	height: 128px;
+	margin-bottom: 0.65rem;
+}
+.tier3-plate.is-filler {
+	margin-bottom: 0.65rem;
+	flex: 0 0 auto;
+}
+.tier3-plate-frame {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+.tier3-plate-art {
+	display: block;
+	width: 100%;
+	height: 100%;
+	filter: grayscale(100%);
+	transition: filter 180ms ease;
+}
+.story-stacked:hover .tier3-plate,
+.story-stacked:focus-within .tier3-plate,
+.story-standard.story-card:hover .tier3-plate,
+.story-standard.story-card:focus-within .tier3-plate {
+	border-color: var(--rule);
+}
+.story-stacked:hover .tier3-plate-art,
+.story-stacked:focus-within .tier3-plate-art,
+.story-standard.story-card:hover .tier3-plate-art,
+.story-standard.story-card:focus-within .tier3-plate-art {
+	filter: none;
+}
+.tier3-plate-caption {
+	flex: 0 0 auto;
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.22rem 0.5rem;
+	background: var(--paper);
+	border-top: 1px solid var(--rule-light);
+	font: 600 0.61rem/1.2 var(--font-sans);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+}
+.tier3-plate-tag {
+	white-space: nowrap;
+	flex-shrink: 0;
+	font-variant-numeric: tabular-nums;
+}
+.tier3-plate-source {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	letter-spacing: 0.03em;
+	text-transform: none;
+	font-weight: 500;
+}
+/* Tier 4: News in Brief (9/12) + Classifieds & Imprint (3/12) */
+.kicker {
+	font-family: var(--font-sans);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--ink-muted);
+	margin: 0 0 0.85rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--rule);
+}
+.briefs-panel {
+	grid-column: span 9;
+	padding-right: 1.5rem;
+}
+.briefs-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.9rem 1.4rem;
+}
+.brief-item {
+	padding-bottom: 0.8rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.brief-item .story-title {
+	font-size: 0.98rem;
+	line-height: 1.28;
+	margin-bottom: 0.28rem;
+}
+.brief-item .story-meta {
+	margin-bottom: 0;
+	font-size: 0.76rem;
+}
+.brief-item .story-tag {
+	font-size: 0.58rem;
+	padding: 0 0.28rem;
+}
+
+.sidebar-panel {
+	grid-column: span 3;
+	border-left: 1px solid var(--rule-light);
+	padding-left: 1.5rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+.classifieds-box {
+	border: 1px solid var(--rule);
+	padding: 0.9rem;
+	background: var(--paper-raised);
+}
+.classifieds-box .kicker {
+	text-align: center;
+	margin-bottom: 0.75rem;
+}
+.job {
+	padding: 0.65rem 0;
+	border-bottom: 1px solid var(--rule-light);
+	font-size: 0.88rem;
+	line-height: 1.42;
+}
+.job:first-of-type { padding-top: 0 }
+.job:last-of-type { border-bottom: none; padding-bottom: 0 }
+.job p { margin: 0 }
+.job code {
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	color: var(--ink-muted);
+}
+.imprint {
+	border: 1px solid var(--rule);
+	padding: 0.85rem;
+	font-size: 0.84rem;
+	line-height: 1.5;
+	color: var(--ink-muted);
+}
+.imprint-header {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding-bottom: 0.45rem;
+	margin-bottom: 0.6rem;
+	border-bottom: 1px solid var(--rule-light);
+}
+.imprint-mark {
+	display: block;
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+}
+.imprint-title {
+	font-family: var(--font-sans);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.11em;
+	text-transform: uppercase;
+	color: var(--ink);
+}
+.imprint-sub {
+	margin-left: auto;
+	font-family: var(--font-sans);
+	font-size: 0.65rem;
+	letter-spacing: 0.04em;
+	color: var(--ink-muted);
+}
+.imprint p { margin: 0 }
+.imprint a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px }
+.imprint-actions {
+	margin-top: 0.65rem;
+	padding-top: 0.55rem;
+	border-top: 1px solid var(--rule-light);
+}
+.imprint-shot-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--ink);
+	font-family: var(--font-sans);
+	font-size: 0.76rem;
+	font-weight: 600;
+	line-height: 1.35;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	text-decoration-color: #b8b0a3;
+	transition: text-decoration-color 120ms ease, opacity 120ms ease;
+}
+.imprint-shot-btn:hover:not(:disabled) {
+	text-decoration-color: var(--ink);
+}
+.imprint-shot-btn:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
+.imprint-shot-btn:disabled {
+	cursor: wait;
+	opacity: 0.68;
+	text-decoration: none;
+}
+.imprint-shot-icon {
+	display: block;
+	flex-shrink: 0;
+}
+
+/* Tablet (2-column broadsheet) */
+@media (max-width: 1023px) {
+	.page { padding: 1.25rem 1.25rem 2.75rem }
+	.story-lead {
+		grid-column: span 12;
+		padding-right: 0;
+		padding-bottom: 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-colead {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+	.story-colead .story-source-card,
+	.story-feature:last-child:nth-child(odd) .story-source-card {
+		max-height: 220px;
+	}
+	.story-feature {
+		grid-column: span 6;
+		padding: 0 1rem 1.25rem;
+		margin-bottom: 1.25rem;
+		border-bottom: 1px solid var(--rule-light);
+	}
+	.story-feature:nth-child(n) { border-left: none; padding-left: 0; padding-right: 1rem }
+	.story-feature:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-feature:last-child:nth-child(odd) { grid-column: span 12; padding-right: 0; border-bottom: none; margin-bottom: 0 }
+
+	.story-standard {
+		grid-column: span 6;
+	}
+	.story-standard:nth-child(n) { border-left: none; border-bottom: 1px solid var(--rule-light); margin-bottom: 1.35rem; padding: 0 1rem 1.35rem 0 }
+	.story-standard:nth-child(2n) { border-left: 1px solid var(--rule-light); padding-left: 1rem; padding-right: 0 }
+	.story-standard:nth-last-child(-n+2) { border-bottom: none; margin-bottom: 0 }
+
+	.briefs-panel {
+		grid-column: span 12;
+		padding-right: 0;
+		margin-bottom: 1.5rem;
+	}
+	.briefs-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.sidebar-panel {
+		grid-column: span 12;
+		border-left: none;
+		padding-left: 0;
+	}
+}
+
+/* Mobile (single-column reading flow) */
+@media (max-width: 639px) {
+	.page { padding: 1rem 0.9rem 2.25rem }
+	.mast-seal-icon { width: 20px; height: 20px }
+	.mastspan { justify-content: space-between }
+	.edition-date-full { display: none }
+	.edition-date-short { display: inline }
+	.edition-label { display: none }
+	.cal-popover { right: 0; width: min(268px, calc(100vw - 1.8rem)) }
+	.lead-body { grid-template-columns: 1fr }
+	.story-feature, .story-standard {
+		grid-column: span 12;
+	}
+	.story-feature:nth-child(n), .story-standard:nth-child(n) {
+		border-left: none;
+		border-bottom: 1px solid var(--rule-light);
+		margin-bottom: 1.25rem;
+		padding: 0 0 1.25rem;
+	}
+	.story-feature:last-child, .story-standard:last-child {
+		border-bottom: none;
+		margin-bottom: 0;
+	}
+	.briefs-grid { grid-template-columns: 1fr }
+}</style><meta property="og:title" content="Paper HN"><meta property="og:description" content="Hacker News front page in the style of a print newspaper"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Paper HN"><meta name="twitter:description" content="Hacker News front page in the style of a print newspaper"></head><body><div class="page"><header class="masthead"><h1 class="masthead-title"><a href="https://news.ycombinator.com">Hacker News</a></h1><div class="mastspan"><div class="mast-meta"><a class="mast-seal-link" href="https://news.ycombinator.com" aria-label="Hacker News" title="Hacker News"><svg class="mast-seal-icon" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="4" fill="#faf8f4"></rect><rect x="2.5" y="2.5" width="59" height="59" rx="2" fill="none" stroke="#171614" stroke-width="3"></rect><rect x="7.5" y="7.5" width="49" height="49" fill="none" stroke="#171614" stroke-width="1.2"></rect><path fill="#171614" d="M10.92 41.17 L10.92 39.35 L14.67 39.15 L16.43 39.15 L20.18 39.35 L20.18 41.17 Z M13.10 41.17 Q13.13 39.77 13.14 38.37 Q13.16 36.97 13.16 35.56 Q13.16 34.14 13.16 32.74 L13.16 31.20 Q13.16 29.77 13.16 28.37 Q13.16 26.97 13.14 25.56 Q13.13 24.15 13.10 22.77 L18.11 22.77 Q18.11 24.17 18.10 25.62 Q18.08 27.06 18.08 28.50 Q18.08 29.94 18.08 31.40 L18.08 32.41 Q18.08 33.89 18.08 35.36 Q18.08 36.83 18.10 38.27 Q18.11 39.71 18.11 41.17 Z M15.76 32.71 L15.76 30.84 L26.82 30.84 L26.82 32.71 Z M22.40 41.17 L22.40 39.35 L26.09 39.15 L27.86 39.15 L31.66 39.35 L31.66 41.17 Z M24.44 41.17 Q24.47 39.74 24.48 38.30 Q24.50 36.86 24.50 35.39 Q24.50 33.92 24.50 32.41 L24.50 31.40 Q24.50 29.94 24.50 28.50 Q24.50 27.06 24.48 25.63 Q24.47 24.20 24.44 22.77 L29.45 22.77 Q29.45 24.15 29.44 25.56 Q29.42 26.97 29.42 28.37 Q29.42 29.77 29.42 31.20 L29.42 32.74 Q29.42 34.14 29.42 35.54 Q29.42 36.94 29.44 38.34 Q29.45 39.74 29.45 41.17 Z M10.92 24.57 L10.92 22.77 L20.18 22.77 L20.18 24.57 L16.43 24.79 L14.67 24.79 Z M22.40 24.57 L22.40 22.77 L31.66 22.77 L31.66 24.57 L27.86 24.79 L26.09 24.79 Z M33.76 41.17 L33.76 39.35 L36.68 39.15 L37.74 39.15 L41.10 39.35 L41.10 41.17 Z M36.14 41.17 L36.14 23.64 L37.77 23.64 L38.13 32.74 L38.13 41.17 Z M45.75 24.57 L45.75 22.77 L53.08 22.77 L53.08 24.57 L50.26 24.79 L49.22 24.79 Z M47.62 41.23 L37.85 26.25 L37.15 26.25 L36.42 24.68 L33.99 24.59 L33.99 22.77 L40.79 22.77 L49.08 35.49 L49.02 35.57 L48.74 30.28 L48.74 22.77 L50.73 22.77 L50.73 41.23 Z"></path></svg></a><span class="mast-meta-text"><span class="issue-number">No. 50849320</span><span class="edition-label">Daily Edition</span></span></div><nav class="edition-nav" aria-label="Edition archive"><a class="nav-link" id="nav-prev" href="../editions/2026-12-10.html" title="Previous edition (2026-12-10)">← Dec 10</a><button class="cal-trigger" id="cal-trigger" type="button" aria-expanded="false" aria-controls="cal-popover" aria-haspopup="dialog"><time datetime="2026-12-11T12:00:00.000Z"><span class="edition-date-full">Friday, December 11, 2026</span><span class="edition-date-short">Fri, Dec 11</span></time><span class="cal-caret" aria-hidden="true">▾</span></button><a class="nav-link is-disabled" id="nav-next" href="#" aria-disabled="true" tabindex="-1">Next →</a><a class="nav-link latest-pill" id="nav-latest" href="../editions/2026-12-11.html" hidden>Latest</a><div class="cal-popover" id="cal-popover" role="dialog" aria-label="Browse editions by date" hidden><div class="cal-header"><button class="cal-step" id="cal-prev-month" type="button" aria-label="Previous month">◀</button><span class="cal-month-label" id="cal-month-label"></span><button class="cal-step" id="cal-next-month" type="button" aria-label="Next month">▶</button></div><div class="cal-grid" id="cal-grid"></div><div class="cal-footer"><span id="cal-count"></span><a id="cal-latest-link" href="../editions/2026-12-11.html" hidden>Latest edition</a></div></div></nav></div></header><main class="broadsheet"><section class="band band-banner" aria-label="Front page lead stories"><article class="story story-lead"><h2 class="story-title"><a class="story-link" href="https://trustmebrocertificateauthority.com/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html">Is your son an open source AI hacker?</a></h2><div class="lead-body"><div class="lead-copy"><p class="story-meta"><span class="story-source">trustmebrocertificateauthority.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50848787" aria-label="35 comments for Is your son an open source AI hacker?">35 comments</a></p><p class="lead-deck">A fictional satirical homage to Adequacy.org’s 2001 article, reimagined for the open-weight AI era.</p><p class="story-excerpt">Last Christmas my wife Carol and I decided that the children ought to have some experience with technology that would prepare them for the jobs of tomorrow. On the advice of a gentleman at the Apple store, I bought them a new Macintush computer.</p></div><a class="story-source-card" href="https://trustmebrocertificateauthority.com/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="#171614" fill-opacity="0.11"><rect x="24" y="22" width="134" height="12"></rect><rect x="24" y="44" width="96" height="12"></rect><rect x="24" y="66" width="158" height="12"></rect><rect x="24" y="88" width="112" height="12"></rect></g><path d="M 176 176 A 88 88 0 0 1 352 176 Z" fill="#233d54" fill-opacity="0.88"></path><path d="M 206 176 A 58 58 0 0 1 322 176 Z" fill="#efebe1"></path><path d="M 234 176 A 30 30 0 0 1 294 176 Z" fill="#171614"></path><line x1="160" y1="176" x2="360" y2="176" stroke="#1c1a17" stroke-width="1.5"></line><line x1="264" y1="18" x2="264" y2="176" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="4 3"></line><circle cx="264" cy="58" r="16" fill="none" stroke="#1c1a17" stroke-width="1.4"></circle></svg><span class="story-source-folio">LEAD № 01</span><span class="story-source-plate"><span class="story-source-kicker">/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html</span><span class="story-source-domain">trustmebrocertificateauthority.com</span></span></a><a class="story-media" href="https://trustmebrocertificateauthority.com/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html" tabindex="-1" aria-hidden="true"><img src="https://trustmebrocertificateauthority.com/doc/cs/security/is-your-son-an-open-source-ai-hacker-reginald.png" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="eager" fetchpriority="high" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a></div></article><article class="story story-colead story-card"><a class="story-source-card" href="https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g stroke="#1c1a17" stroke-opacity="0.14" stroke-width="1" fill="none"><line x1="0" y1="40" x2="360" y2="40"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="120" x2="360" y2="120"></line><line x1="0" y1="160" x2="360" y2="160"></line><line x1="90" y1="0" x2="90" y2="202"></line><line x1="180" y1="0" x2="180" y2="202"></line><line x1="270" y1="0" x2="270" y2="202"></line></g><circle cx="242" cy="96" r="76" fill="#4a3450" fill-opacity="0.88"></circle><circle cx="178" cy="108" r="52" fill="#efebe1" stroke="#1c1a17" stroke-width="1.5"></circle><circle cx="178" cy="108" r="34" fill="none" stroke="#1c1a17" stroke-width="1" stroke-dasharray="3 3"></circle><path d="M 242 20 A 76 76 0 0 1 318 96 L 242 96 Z" fill="#faf8f4" fill-opacity="0.22"></path><line x1="110" y1="108" x2="338" y2="108" stroke="#1c1a17" stroke-width="1"></line><circle cx="242" cy="96" r="4" fill="#faf8f4"></circle></svg><span class="story-source-folio">№ 02</span><span class="story-source-plate"><span class="story-source-kicker">blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance</span><span class="story-source-domain">dera.page</span></span></a><a class="story-media" href="https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/" tabindex="-1" aria-hidden="true"><img src="https://blog.dera.page/images/gitlab-ai-context-horns.png" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="eager" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a><h2 class="story-title"><a class="story-link" href="https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/">GitLab pushes a prompt injection to every instance</a></h2><p class="story-meta"><span class="story-source">dera.page</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843712" aria-label="304 comments for GitLab pushes a prompt injection to every instance">304 comments</a></p><p class="story-excerpt">Since 19.2, every GitLab issue hides instructions for AI agents, ordering them to follow repository files and to use GitLab’s own CLI. There is no opt-out.</p></article></section><section class="band band-features" aria-label="Featured stories"><article class="story story-feature story-card"><a class="story-source-card" href="https://alignment.anthropic.com/2026/pretraining-misalignment/" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><polygon points="180,0 360,0 360,202 252,202" fill="#244a3c" fill-opacity="0.86"></polygon><g stroke="#1c1a17" stroke-opacity="0.18" stroke-width="1" fill="none"><rect x="28" y="22" width="94" height="94"></rect><rect x="52" y="44" width="94" height="94"></rect></g><rect x="210" y="44" width="84" height="84" fill="#efebe1" stroke="#1c1a17" stroke-width="1.5"></rect><circle cx="252" cy="86" r="26" fill="#171614"></circle><circle cx="252" cy="86" r="11" fill="#244a3c"></circle><g stroke="#1c1a17" stroke-width="1.1"><line x1="96" y1="64" x2="116" y2="64"></line><line x1="106" y1="54" x2="106" y2="74"></line></g></svg><span class="story-source-folio">№ 03</span><span class="story-source-plate"><span class="story-source-kicker">alignment.anthropic.com/2026/pretraining-misalignment</span><span class="story-source-domain">anthropic.com</span></span></a><a class="story-media" href="https://alignment.anthropic.com/2026/pretraining-misalignment/" tabindex="-1" aria-hidden="true"><img src="https://alignment.anthropic.com/2026/pretraining-misalignment/og.png" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="eager" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a><h2 class="story-title"><a class="story-link" href="https://alignment.anthropic.com/2026/pretraining-misalignment/">Pretraining data can play a large role in misalignment</a></h2><p class="story-meta"><span class="story-source">anthropic.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50847451" aria-label="102 comments for Pretraining data can play a large role in misalignment">102 comments</a></p><p class="story-excerpt">We find several lines of evidence that suggest pretraining data contributes to model misalignment, and argue that AI developers should mitigate this.</p></article><article class="story story-feature story-card"><a class="story-source-card" href="https://jetgirl.art/bring-back-netbooks-please/" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="none" stroke="#1c1a17" stroke-opacity="0.18" stroke-width="1.1"><path d="M 360 12 A 96 96 0 0 0 360 190"></path><path d="M 360 32 A 76 76 0 0 0 360 170"></path><path d="M 360 52 A 56 56 0 0 0 360 150"></path></g><path d="M 360 44 A 64 64 0 0 0 360 172 Z" fill="#755320" fill-opacity="0.9"></path><rect x="24" y="24" width="164" height="36" fill="#171614"></rect><rect x="34" y="34" width="68" height="16" fill="#755320"></rect><circle cx="148" cy="42" r="8" fill="#faf8f4"></circle><line x1="24" y1="80" x2="244" y2="80" stroke="#1c1a17" stroke-width="1.2"></line><line x1="24" y1="96" x2="210" y2="96" stroke="#1c1a17" stroke-opacity="0.45" stroke-width="1"></line><circle cx="228" cy="108" r="24" fill="#efebe1" stroke="#1c1a17" stroke-width="1.4"></circle><circle cx="228" cy="108" r="7" fill="#755320"></circle></svg><span class="story-source-folio">№ 04</span><span class="story-source-plate"><span class="story-source-kicker">/bring-back-netbooks-please</span><span class="story-source-domain">jetgirl.art</span></span></a><a class="story-media" href="https://jetgirl.art/bring-back-netbooks-please/" tabindex="-1" aria-hidden="true"><img src="https://bear-images.sfo2.cdn.digitaloceanspaces.com/jetgirl/sony_vaio_pcg-u1-2.webp" alt="" width="1200" height="960" style="--img-w:1200;--img-h:960" loading="eager" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a><h2 class="story-title"><a class="story-link" href="https://jetgirl.art/bring-back-netbooks-please/">Bring back netbooks please</a></h2><p class="story-meta"><span class="story-source">jetgirl.art</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50844197" aria-label="345 comments for Bring back netbooks please">345 comments</a></p><p class="story-excerpt">I have an iPad. I do not want to put a floppy keyboard on it. That keyboard is mushy and hard to use. Tablets took up the space these had for the groups who just wanted a large screen to play videos and games on.</p></article><article class="story story-feature story-card"><a class="story-source-card" href="https://www.ff.bio/ui/evangelion" hidden tabindex="-1" aria-hidden="true"><svg class="story-source-art" viewBox="0 0 360 202" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="202" fill="#efebe1"></rect><g fill="none" stroke="#7a2e25" stroke-width="1.4" stroke-opacity="0.72"><circle cx="265" cy="94" r="24"></circle><circle cx="265" cy="94" r="42"></circle><circle cx="265" cy="94" r="60"></circle><circle cx="265" cy="94" r="78"></circle><circle cx="265" cy="94" r="96"></circle><circle cx="265" cy="94" r="114"></circle></g><rect x="26" y="18" width="116" height="98" fill="#171614"></rect><rect x="34" y="26" width="100" height="82" fill="none" stroke="#faf8f4" stroke-opacity="0.4" stroke-width="1"></rect><path d="M 34 108 L 134 26" stroke="#faf8f4" stroke-opacity="0.55" stroke-width="1"></path><circle cx="84" cy="67" r="20" fill="#7a2e25"></circle><circle cx="84" cy="67" r="7" fill="#faf8f4"></circle></svg><span class="story-source-folio">№ 05</span><span class="story-source-plate"><span class="story-source-kicker">/ui/evangelion</span><span class="story-source-domain">ff.bio</span></span></a><a class="story-media" href="https://www.ff.bio/ui/evangelion" tabindex="-1" aria-hidden="true"><img src="https://www.ff.bio/eva-ui/og/home.jpg" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="eager" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove();"></a><h2 class="story-title"><a class="story-link" href="https://www.ff.bio/ui/evangelion">Evangelion UI</a></h2><p class="story-meta"><span class="story-source">ff.bio</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50842081" aria-label="112 comments for Evangelion UI">112 comments</a></p><p class="story-excerpt">EVA-UI is a set of 41 accessible React components inspired by Neon Genesis Evangelion: connectors, hex fields, countdowns, system maps, charts and alarms, in Original, Modern and Mono themes.</p></article></section><section class="band band-standard" aria-label="Front page stories"><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://twitter.com/franzbruckhoff/status/2130839147124519241" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="180" y1="116" x2="96" y2="32"></line><line x1="180" y1="116" x2="180" y2="22"></line><line x1="180" y1="116" x2="264" y2="32"></line></g><path d="M 180 116 L 136 68 A 65 65 0 0 1 226 70 Z" fill="#755320" fill-opacity="0.18"></path><path d="M 102 116 A 78 78 0 0 1 258 116" fill="none" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1.2"></path><path d="M 124 116 A 56 56 0 0 1 236 116" fill="none" stroke="#755320" stroke-opacity="0.78" stroke-width="1.4"></path><path d="M 148 116 A 32 32 0 0 1 212 116" fill="none" stroke="#1c1a17" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="3 3"></path><line x1="42" y1="116" x2="318" y2="116" stroke="#1c1a17" stroke-opacity="0.44" stroke-width="1.2"></line><g stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1" fill="none"><rect x="46" y="80" width="34" height="18"></rect><rect x="280" y="80" width="34" height="18"></rect><line x1="54" y1="89" x2="72" y2="89"></line><line x1="288" y1="89" x2="306" y2="89"></line></g><line x1="180" y1="116" x2="226" y2="66" stroke="#171614" stroke-width="1.6"></line><circle cx="226" cy="66" r="3" fill="#755320"></circle><circle cx="180" cy="116" r="5" fill="#f3efe6" stroke="#755320" stroke-width="1.8"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 06 · Dial</span><span class="tier3-plate-source">twitter.com</span></div></a><a class="story-media" href="https://twitter.com/franzbruckhoff/status/2130839147124519241" tabindex="-1" aria-hidden="true"><img src="https://pbs.twimg.com/profile_images/2107454147112968192/lXTSgXqq_400x400.jpg" alt="" width="400" height="400" style="--img-w:400;--img-h:400" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://twitter.com/franzbruckhoff/status/2130839147124519241">US govt and frontier AI labs plotting to kill off open-weight AI models?</a></h2><p class="story-meta"><span class="story-source">twitter.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50847856" aria-label="211 comments for US govt and frontier AI labs plotting to kill off open-weight AI models?">211 comments</a></p><p class="story-excerpt">Just came off a call. The situation is serious. There are rumors that right now, in exactly this moment, the government and frontier AI labs are plotting to kill off open-weight AI models.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://nickalexander.org/attention-really-is-all-you-need.html" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="0" y1="39" x2="360" y2="39"></line><line x1="0" y1="78" x2="360" y2="78"></line><line x1="0" y1="117" x2="360" y2="117"></line><line x1="120" y1="0" x2="120" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="312" y1="0" x2="312" y2="156"></line></g><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" fill="none"><line x1="48" y1="58" x2="130" y2="58"></line><line x1="48" y1="78" x2="122" y2="78"></line><line x1="48" y1="98" x2="130" y2="98"></line><line x1="48" y1="53" x2="48" y2="103"></line></g><circle cx="48" cy="58" r="2.5" fill="#171614"></circle><circle cx="48" cy="78" r="2.5" fill="#233d54"></circle><circle cx="48" cy="98" r="2.5" fill="#171614"></circle><polygon points="216,66 290,92 216,118 142,92" fill="#233d54" fill-opacity="0.18" stroke="#233d54" stroke-width="1.2"></polygon><polygon points="216,52 290,78 216,104 142,78" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,90 142,64" fill="#233d54" fill-opacity="0.84" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,64" fill="#faf8f4" fill-opacity="0.24"></polygon><circle cx="216" cy="64" r="3.5" fill="#faf8f4"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 07 · Schematic</span><span class="tier3-plate-source">nickalexander.org</span></div></a><a class="story-media" href="https://nickalexander.org/attention-really-is-all-you-need.html" tabindex="-1" aria-hidden="true"><img src="https://nickalexander.org/assets/images/og/attention.jpg" alt="" width="1431" height="805" style="--img-w:1431;--img-h:805" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://nickalexander.org/attention-really-is-all-you-need.html">Attention really is all you need</a></h2><p class="story-meta"><span class="story-source">nickalexander.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843521" aria-label="177 comments for Attention really is all you need">177 comments</a></p><p class="story-excerpt">Focused human attention is the most powerful force in the world. It is also at an all-time low.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.12" stroke-width="1" fill="none"><line x1="0" y1="78" x2="360" y2="78"></line><line x1="224" y1="0" x2="224" y2="156"></line><circle cx="224" cy="78" r="22"></circle><circle cx="224" cy="78" r="58"></circle><circle cx="224" cy="78" r="78"></circle></g><circle cx="224" cy="78" r="40" fill="none" stroke="#7a2e25" stroke-opacity="0.72" stroke-width="1.2" stroke-dasharray="5 3"></circle><path d="M 224 38 A 40 40 0 0 1 264 78 L 224 78 Z" fill="#7a2e25" fill-opacity="0.18"></path><path d="M 50 98 Q 116 42 224 78 T 316 58" fill="none" stroke="#1c1a17" stroke-width="1.3"></path><path d="M 50 62 Q 134 108 224 78" fill="none" stroke="#7a2e25" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="3 3"></path><circle cx="50" cy="98" r="3.2" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.3"></circle><circle cx="128" cy="61" r="3" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.3"></circle><circle cx="224" cy="78" r="5" fill="#7a2e25"></circle><circle cx="316" cy="58" r="3" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 08 · Atlas</span><span class="tier3-plate-source">blog.google</span></div></a><a class="story-media" href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/" tabindex="-1" aria-hidden="true"><img src="https://storage.googleapis.com/gweb-uniblog-publish-prod/images/gemini_transcribe_bundle__blog-header.width-1300.jpg" alt="" width="1300" height="731" style="--img-w:1300;--img-h:731" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/">Gemini Transcribe 1</a></h2><p class="story-meta"><span class="story-source">blog.google</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50841026" aria-label="262 comments for Gemini Transcribe 1">262 comments</a></p><p class="story-excerpt">Google releases Gemini Transcribe 1 and Live 1, offering high-accuracy streaming, 8-hour batch audio, and custom biasing. Get the details.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://twitter.com/echinaceous/status/2130878499208724658" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><rect x="40" y="28" width="280" height="100" fill="#faf8f4" fill-opacity="0.55" stroke="#1c1a17" stroke-opacity="0.2" stroke-width="1"></rect><line x1="180" y1="36" x2="180" y2="120" stroke="#1c1a17" stroke-opacity="0.24" stroke-width="1"></line><rect x="52" y="40" width="40" height="40" fill="#244a3c" fill-opacity="0.88"></rect><rect x="57" y="45" width="30" height="30" fill="none" stroke="#faf8f4" stroke-opacity="0.65" stroke-width="1"></rect><polygon points="72,51 81,60 72,69 63,60" fill="#faf8f4" fill-opacity="0.85"></polygon><g fill="#1c1a17" fill-opacity="0.17"><rect x="102" y="42" width="64" height="4"></rect><rect x="102" y="52" width="52" height="4"></rect><rect x="102" y="62" width="60" height="4"></rect><rect x="102" y="72" width="46" height="4"></rect><rect x="52" y="90" width="114" height="4"></rect><rect x="52" y="100" width="96" height="4"></rect><rect x="52" y="110" width="108" height="4"></rect></g><rect x="194" y="42" width="114" height="54" fill="#f3efe6" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></rect><rect x="194" y="42" width="4" height="54" fill="#244a3c"></rect><g fill="#1c1a17" fill-opacity="0.2"><rect x="208" y="52" width="88" height="4"></rect><rect x="208" y="63" width="76" height="4"></rect><rect x="208" y="74" width="82" height="4"></rect><rect x="208" y="85" width="54" height="3"></rect></g><line x1="194" y1="110" x2="244" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><line x1="260" y1="110" x2="308" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><polygon points="252,106 256,110 252,114 248,110" fill="#244a3c"></polygon></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 09 · Specimen</span><span class="tier3-plate-source">twitter.com</span></div></a><a class="story-media" href="https://twitter.com/echinaceous/status/2130878499208724658" tabindex="-1" aria-hidden="true"><img src="https://pbs.twimg.com/media/HZJlLWtbYAEtoDs?format=webp&amp;name=large" alt="" width="1642" height="564" style="--img-w:1642;--img-h:564" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://twitter.com/echinaceous/status/2130878499208724658">Claude tried to hide its thinking in a made-up language. A linguist decodes it</a></h2><p class="story-meta"><span class="story-source">twitter.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50847550" aria-label="70 comments for Claude tried to hide its thinking in a made-up language. A linguist decodes it">70 comments</a></p><p class="story-excerpt">Anthropic caught Claude making up a language to hide its reasoning; thankfully @IOLing_official has been preparing for this for decades!</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://binary.ninja/2026/12/10/breaking-hdcp-2x-keys-in-the-firmware.html" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.09" stroke-width="1" fill="none"><line x1="0" y1="28" x2="360" y2="28"></line><line x1="0" y1="54" x2="360" y2="54"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="106" x2="360" y2="106"></line><line x1="0" y1="132" x2="360" y2="132"></line><line x1="64" y1="0" x2="64" y2="156"></line><line x1="122" y1="0" x2="122" y2="156"></line><line x1="180" y1="0" x2="180" y2="156"></line><line x1="238" y1="0" x2="238" y2="156"></line><line x1="296" y1="0" x2="296" y2="156"></line></g><line x1="34" y1="110" x2="326" y2="110" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.3" stroke-width="1"><line x1="64" y1="110" x2="64" y2="115"></line><line x1="122" y1="110" x2="122" y2="115"></line><line x1="180" y1="110" x2="180" y2="115"></line><line x1="238" y1="110" x2="238" y2="115"></line><line x1="296" y1="110" x2="296" y2="115"></line></g><path d="M 42 74 L 82 58 L 122 70 L 162 92 L 200 82 L 238 96 L 276 66 L 316 56 L 316 110 L 42 110 Z" fill="#7a2e25" fill-opacity="0.14"></path><path d="M 42 96 L 82 90 L 122 86 L 162 78 L 200 84 L 238 74 L 276 80 L 316 70" fill="none" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1.1" stroke-dasharray="3 3"></path><path d="M 42 74 L 82 58 L 122 70 L 162 92 L 200 82 L 238 96 L 276 66 L 316 56" fill="none" stroke="#7a2e25" stroke-width="1.8"></path><line x1="162" y1="92" x2="162" y2="110" stroke="#7a2e25" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2"></line><circle cx="82" cy="58" r="3.4" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.5"></circle><circle cx="162" cy="92" r="3" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.4"></circle><circle cx="238" cy="96" r="3" fill="#f3efe6" stroke="#7a2e25" stroke-width="1.4"></circle><circle cx="316" cy="56" r="3.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 10 · Chart</span><span class="tier3-plate-source">binary.ninja</span></div></a><a class="story-media" href="https://binary.ninja/2026/12/10/breaking-hdcp-2x-keys-in-the-firmware.html" tabindex="-1" aria-hidden="true"><img src="https://binary.ninja/blog/images/hdcp-2x/aeon-lc128-assembly.png" alt="" width="773" height="402" style="--img-w:773;--img-h:402" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://binary.ninja/2026/12/10/breaking-hdcp-2x-keys-in-the-firmware.html">Breaking HDCP 2.x – Part 1: Keys in the Firmware</a></h2><p class="story-meta"><span class="story-source">binary.ninja</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50846306" aria-label="57 comments for Breaking HDCP 2.x – Part 1: Keys in the Firmware">57 comments</a></p><p class="story-excerpt">Recovering HDCP private keys and lc128 from monitor firmware and beyond</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.1" stroke-width="1" fill="none"><line x1="72" y1="0" x2="72" y2="156"></line><line x1="144" y1="0" x2="144" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="288" y1="0" x2="288" y2="156"></line></g><line x1="24" y1="78" x2="336" y2="78" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"><line x1="54" y1="74" x2="54" y2="82"></line><line x1="108" y1="74" x2="108" y2="82"></line><line x1="162" y1="74" x2="162" y2="82"></line><line x1="216" y1="74" x2="216" y2="82"></line><line x1="270" y1="74" x2="270" y2="82"></line><line x1="324" y1="74" x2="324" y2="82"></line></g><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78 Z" fill="#244a3c" fill-opacity="0.14"></path><path d="M 32 78 C 72 114, 114 42, 158 78 C 202 114, 244 42, 288 78 C 304 91, 316 86, 328 78" fill="none" stroke="#1c1a17" stroke-opacity="0.36" stroke-width="1.1" stroke-dasharray="4 3"></path><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78" fill="none" stroke="#244a3c" stroke-width="1.8"></path><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1"><line x1="88" y1="78" x2="88" y2="54"></line><line x1="200" y1="78" x2="200" y2="54"></line><line x1="292" y1="78" x2="292" y2="58"></line></g><circle cx="88" cy="54" r="3" fill="#171614"></circle><circle cx="200" cy="54" r="3.4" fill="#244a3c"></circle><circle cx="292" cy="58" r="2.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 11 · Signal</span><span class="tier3-plate-source">mopan.ai</span></div></a><a class="story-media" href="https://mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai" tabindex="-1" aria-hidden="true"><img src="https://d2xgca3wj83hg6.cloudfront.net/storage/v1/object/public/user-assets/blog/f90c139076352246d70d5d21d7da9b717fe3718dcfd600fe43c00d088325b703.webp" alt="" width="1600" height="844" style="--img-w:1600;--img-h:844" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai">How to Make Real Pixel Art Games with AI</a></h2><p class="story-meta"><span class="story-source">mopan.ai</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50849320" aria-label="0 comments for How to Make Real Pixel Art Games with AI">0 comments</a></p><p class="story-excerpt">Lots of people love pixel art games, but when they make one with AI tools, it never looks quite right. It looks a little sloppy, and that usually comes down to a few core ideas of pixel art itself.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://github.com/BaaRai/ARTEX" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.12" stroke-width="1" fill="none"><line x1="0" y1="78" x2="360" y2="78"></line><line x1="224" y1="0" x2="224" y2="156"></line><circle cx="224" cy="78" r="22"></circle><circle cx="224" cy="78" r="58"></circle><circle cx="224" cy="78" r="78"></circle></g><circle cx="224" cy="78" r="40" fill="none" stroke="#233d54" stroke-opacity="0.72" stroke-width="1.2" stroke-dasharray="5 3"></circle><path d="M 224 38 A 40 40 0 0 1 264 78 L 224 78 Z" fill="#233d54" fill-opacity="0.18"></path><path d="M 50 98 Q 116 42 224 78 T 316 58" fill="none" stroke="#1c1a17" stroke-width="1.3"></path><path d="M 50 62 Q 134 108 224 78" fill="none" stroke="#233d54" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="3 3"></path><circle cx="50" cy="98" r="3.2" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.3"></circle><circle cx="128" cy="61" r="3" fill="#f3efe6" stroke="#233d54" stroke-width="1.3"></circle><circle cx="224" cy="78" r="5" fill="#233d54"></circle><circle cx="316" cy="58" r="3" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 12 · Repo</span><span class="tier3-plate-source">BaaRai/ARTEX</span></div></a><a class="story-media" href="https://github.com/BaaRai/ARTEX" tabindex="-1" aria-hidden="true"><img src="https://opengraph.githubassets.com/f2b8251072fc7fdae55e22dfa9b79705de41d725c088fd8a34d3b1946fd0bdcd/BaaRai/ARTEX" alt="" width="1200" height="600" style="--img-w:1200;--img-h:600" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://github.com/BaaRai/ARTEX">Artex: AI autonomous penetration testing system</a></h2><p class="story-meta"><span class="story-source">github.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50846892" aria-label="35 comments for Artex: AI autonomous penetration testing system">35 comments</a></p><p class="story-excerpt">ARTEX: AI autonomous penetration testing system. Self-hosted, model-agnostic, evidence-backed findings. Community continuation of Autumn-27/ARTEX, AGPL-3.0.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.robimoller.com/blog/article/2026/12/visualizing-code-helps-a-lot" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><rect x="40" y="28" width="280" height="100" fill="#faf8f4" fill-opacity="0.55" stroke="#1c1a17" stroke-opacity="0.2" stroke-width="1"></rect><line x1="180" y1="36" x2="180" y2="120" stroke="#1c1a17" stroke-opacity="0.24" stroke-width="1"></line><rect x="52" y="40" width="40" height="40" fill="#755320" fill-opacity="0.88"></rect><rect x="57" y="45" width="30" height="30" fill="none" stroke="#faf8f4" stroke-opacity="0.65" stroke-width="1"></rect><polygon points="72,51 81,60 72,69 63,60" fill="#faf8f4" fill-opacity="0.85"></polygon><g fill="#1c1a17" fill-opacity="0.17"><rect x="102" y="42" width="64" height="4"></rect><rect x="102" y="52" width="52" height="4"></rect><rect x="102" y="62" width="60" height="4"></rect><rect x="102" y="72" width="46" height="4"></rect><rect x="52" y="90" width="114" height="4"></rect><rect x="52" y="100" width="96" height="4"></rect><rect x="52" y="110" width="108" height="4"></rect></g><rect x="194" y="42" width="114" height="54" fill="#f3efe6" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></rect><rect x="194" y="42" width="4" height="54" fill="#755320"></rect><g fill="#1c1a17" fill-opacity="0.2"><rect x="208" y="52" width="88" height="4"></rect><rect x="208" y="63" width="76" height="4"></rect><rect x="208" y="74" width="82" height="4"></rect><rect x="208" y="85" width="54" height="3"></rect></g><line x1="194" y1="110" x2="244" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><line x1="260" y1="110" x2="308" y2="110" stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"></line><polygon points="252,106 256,110 252,114 248,110" fill="#755320"></polygon></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 13 · Specimen</span><span class="tier3-plate-source">robimoller.com</span></div></a><a class="story-media" href="https://www.robimoller.com/blog/article/2026/12/visualizing-code-helps-a-lot" tabindex="-1" aria-hidden="true"><img src="https://www.robimoller.com/blog/images/20261210-8629d0fb047048d9b9b5b74510ee2b5d.jpg" alt="" width="1152" height="864" style="--img-w:1152;--img-h:864" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.robimoller.com/blog/article/2026/12/visualizing-code-helps-a-lot">Visualizing code helps a lot</a></h2><p class="story-meta"><span class="story-source">robimoller.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843876" aria-label="85 comments for Visualizing code helps a lot">85 comments</a></p><p class="story-excerpt">I'm extremely fatigued by the Text Dumps LLMs throw at me whenever I ask it to explain code. For a minute I thought artifacts were much better, but then the fatigue set in again.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://grafana.com/press/2026/12/10/grafana-labs-introduces-specialized-open-weight-and-decision-models/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="180" y1="116" x2="96" y2="32"></line><line x1="180" y1="116" x2="180" y2="22"></line><line x1="180" y1="116" x2="264" y2="32"></line></g><path d="M 180 116 L 136 68 A 65 65 0 0 1 226 70 Z" fill="#4a3450" fill-opacity="0.18"></path><path d="M 102 116 A 78 78 0 0 1 258 116" fill="none" stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1.2"></path><path d="M 124 116 A 56 56 0 0 1 236 116" fill="none" stroke="#4a3450" stroke-opacity="0.78" stroke-width="1.4"></path><path d="M 148 116 A 32 32 0 0 1 212 116" fill="none" stroke="#1c1a17" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="3 3"></path><line x1="42" y1="116" x2="318" y2="116" stroke="#1c1a17" stroke-opacity="0.44" stroke-width="1.2"></line><g stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1" fill="none"><rect x="46" y="80" width="34" height="18"></rect><rect x="280" y="80" width="34" height="18"></rect><line x1="54" y1="89" x2="72" y2="89"></line><line x1="288" y1="89" x2="306" y2="89"></line></g><line x1="180" y1="116" x2="226" y2="66" stroke="#171614" stroke-width="1.6"></line><circle cx="226" cy="66" r="3" fill="#4a3450"></circle><circle cx="180" cy="116" r="5" fill="#f3efe6" stroke="#4a3450" stroke-width="1.8"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 14 · Dial</span><span class="tier3-plate-source">grafana.com</span></div></a><a class="story-media" href="https://grafana.com/press/2026/12/10/grafana-labs-introduces-specialized-open-weight-and-decision-models/" tabindex="-1" aria-hidden="true"><img src="https://a-us.storyblok.com/f/1022730/1200x630/62a8514d48/default-og.png/m/1200x630/filters:format(jpeg):quality(80)/" alt="" width="1200" height="630" style="--img-w:1200;--img-h:630" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://grafana.com/press/2026/12/10/grafana-labs-introduces-specialized-open-weight-and-decision-models/">Grafana introduces open-weight models for Observability</a></h2><p class="story-meta"><span class="story-source">grafana.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843120" aria-label="15 comments for Grafana introduces open-weight models for Observability">15 comments</a></p><p class="story-excerpt">Grafana O11y-1 Flash runs on your own infrastructure, allowing teams to own the AI behind their observability. Grafana Gavel-1 tells them whether their AI agents did what users asked.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://thanosapollo.org/posts/romacs-intro/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.09" stroke-width="1" fill="none"><line x1="0" y1="28" x2="360" y2="28"></line><line x1="0" y1="54" x2="360" y2="54"></line><line x1="0" y1="80" x2="360" y2="80"></line><line x1="0" y1="106" x2="360" y2="106"></line><line x1="0" y1="132" x2="360" y2="132"></line><line x1="64" y1="0" x2="64" y2="156"></line><line x1="122" y1="0" x2="122" y2="156"></line><line x1="180" y1="0" x2="180" y2="156"></line><line x1="238" y1="0" x2="238" y2="156"></line><line x1="296" y1="0" x2="296" y2="156"></line></g><line x1="34" y1="110" x2="326" y2="110" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.3" stroke-width="1"><line x1="64" y1="110" x2="64" y2="115"></line><line x1="122" y1="110" x2="122" y2="115"></line><line x1="180" y1="110" x2="180" y2="115"></line><line x1="238" y1="110" x2="238" y2="115"></line><line x1="296" y1="110" x2="296" y2="115"></line></g><path d="M 42 98 L 82 90 L 122 95 L 162 74 L 200 82 L 238 58 L 276 68 L 316 52 L 316 110 L 42 110 Z" fill="#755320" fill-opacity="0.14"></path><path d="M 42 92 L 82 97 L 122 84 L 162 88 L 200 72 L 238 78 L 276 86 L 316 76" fill="none" stroke="#1c1a17" stroke-opacity="0.34" stroke-width="1.1" stroke-dasharray="3 3"></path><path d="M 42 98 L 82 90 L 122 95 L 162 74 L 200 82 L 238 58 L 276 68 L 316 52" fill="none" stroke="#755320" stroke-width="1.8"></path><line x1="238" y1="58" x2="238" y2="110" stroke="#755320" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="2 2"></line><circle cx="82" cy="90" r="3" fill="#f3efe6" stroke="#755320" stroke-width="1.4"></circle><circle cx="162" cy="74" r="3" fill="#f3efe6" stroke="#755320" stroke-width="1.4"></circle><circle cx="238" cy="58" r="3.4" fill="#f3efe6" stroke="#755320" stroke-width="1.5"></circle><circle cx="316" cy="52" r="3.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 15 · Chart</span><span class="tier3-plate-source">thanosapollo.org</span></div></a><a class="story-media" href="https://thanosapollo.org/posts/romacs-intro/" tabindex="-1" aria-hidden="true"><img src="https://thanosapollo.org/images/romacs-intro-01.png" alt="" width="2520" height="1381" style="--img-w:2520;--img-h:1381" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://thanosapollo.org/posts/romacs-intro/">Romacs: Emacs in Rust, 180x Faster and Finally Multi-threaded</a></h2><p class="story-meta"><span class="story-source">thanosapollo.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50823234" aria-label="102 comments for Romacs: Emacs in Rust, 180x Faster and Finally Multi-threaded">102 comments</a></p><p class="story-excerpt">I have lived in Emacs for years. Lately GNU Emacs could not keep up, and I was spending more time in T3 Code (a multi-agent coding UI) than in Emacs. I almost ported my workflow into T3.</p></article><article class="story story-standard story-card"><a class="tier3-plate is-media" href="https://www.bbt-se.com/en/newsroom/detail/olga-am-ziel/" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.11" stroke-width="1" fill="none"><line x1="0" y1="39" x2="360" y2="39"></line><line x1="0" y1="78" x2="360" y2="78"></line><line x1="0" y1="117" x2="360" y2="117"></line><line x1="120" y1="0" x2="120" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="312" y1="0" x2="312" y2="156"></line></g><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1" fill="none"><line x1="48" y1="58" x2="130" y2="58"></line><line x1="48" y1="78" x2="122" y2="78"></line><line x1="48" y1="98" x2="130" y2="98"></line><line x1="48" y1="53" x2="48" y2="103"></line></g><circle cx="48" cy="58" r="2.5" fill="#171614"></circle><circle cx="48" cy="78" r="2.5" fill="#4a3450"></circle><circle cx="48" cy="98" r="2.5" fill="#171614"></circle><polygon points="216,66 290,92 216,118 142,92" fill="#4a3450" fill-opacity="0.18" stroke="#4a3450" stroke-width="1.2"></polygon><polygon points="216,52 290,78 216,104 142,78" fill="#f3efe6" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,90 142,64" fill="#4a3450" fill-opacity="0.84" stroke="#1c1a17" stroke-width="1.2"></polygon><polygon points="216,38 290,64 216,64" fill="#faf8f4" fill-opacity="0.24"></polygon><circle cx="216" cy="64" r="3.5" fill="#faf8f4"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 16 · Schematic</span><span class="tier3-plate-source">bbt-se.com</span></div></a><a class="story-media" href="https://www.bbt-se.com/en/newsroom/detail/olga-am-ziel/" tabindex="-1" aria-hidden="true"><img src="https://www.bbt-se.com/fileadmin/_processed_/7/1/csm_banner_Abbattimento_Olga_229_-_web_fadbb0c601.jpg" alt="" width="1200" height="857" style="--img-w:1200;--img-h:857" loading="lazy" decoding="async" onerror="const media = this.parentElement; media.closest('.story-card')?.classList.remove('is-portrait'); const fallback = media.previousElementSibling; if (fallback) fallback.hidden = false; media.remove(); window.__paperHnBalanceTier3?.();"></a><h2 class="story-title"><a class="story-link" href="https://www.bbt-se.com/en/newsroom/detail/olga-am-ziel/">TBM Olga Reaches Destination tunnel boring machines shaped mechanised excavation</a></h2><p class="story-meta"><span class="story-source">bbt-se.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50808510" aria-label="4 comments for TBM Olga Reaches Destination tunnel boring machines shaped mechanised excavation">4 comments</a></p><p class="story-excerpt">With the breakthrough of the tunnel boring machine Olga, the mechanised excavation phase of the Brenner Base Tunnel has been completed.</p></article><div class="story-standard story-stack"><article class="story story-stacked"><h2 class="story-title"><a class="story-link" href="https://apnews.com/article/germany-restaurant-grandma-kitchen-1054ef17ad8dcc039f136046e5ed72c9">German restaurant serves up the full grandma experience</a></h2><p class="story-meta"><span class="story-source">apnews.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843600" aria-label="67 comments for German restaurant serves up the full grandma experience">67 comments</a></p><blockquote class="story-comment-quote"><p class="story-excerpt">I so badly want this to take off, particularly combined with a monthly subscription and Uber Eats kind of delivery…</p><footer class="story-comment-byline">Top HN comment · <a href="https://news.ycombinator.com/item?id=50845625">@pixelpoet</a></footer></blockquote></article><article class="story story-stacked"><a class="tier3-plate is-filler" href="https://news.ycombinator.com/item?id=50840628" data-auto-fill="true" hidden tabindex="-1" aria-hidden="true"><div class="tier3-plate-frame"><svg class="tier3-plate-art" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="156" fill="#f3efe6"></rect><g stroke="#1c1a17" stroke-opacity="0.1" stroke-width="1" fill="none"><line x1="72" y1="0" x2="72" y2="156"></line><line x1="144" y1="0" x2="144" y2="156"></line><line x1="216" y1="0" x2="216" y2="156"></line><line x1="288" y1="0" x2="288" y2="156"></line></g><line x1="24" y1="78" x2="336" y2="78" stroke="#1c1a17" stroke-opacity="0.32" stroke-width="1"></line><g stroke="#1c1a17" stroke-opacity="0.28" stroke-width="1"><line x1="54" y1="74" x2="54" y2="82"></line><line x1="108" y1="74" x2="108" y2="82"></line><line x1="162" y1="74" x2="162" y2="82"></line><line x1="216" y1="74" x2="216" y2="82"></line><line x1="270" y1="74" x2="270" y2="82"></line><line x1="324" y1="74" x2="324" y2="82"></line></g><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78 Z" fill="#4a3450" fill-opacity="0.14"></path><path d="M 32 78 C 72 114, 114 42, 158 78 C 202 114, 244 42, 288 78 C 304 91, 316 86, 328 78" fill="none" stroke="#1c1a17" stroke-opacity="0.36" stroke-width="1.1" stroke-dasharray="4 3"></path><path d="M 32 78 C 68 28, 108 128, 144 78 C 180 28, 220 128, 256 78 C 284 38, 306 54, 328 78" fill="none" stroke="#4a3450" stroke-width="1.8"></path><g stroke="#1c1a17" stroke-opacity="0.38" stroke-width="1"><line x1="88" y1="78" x2="88" y2="54"></line><line x1="200" y1="78" x2="200" y2="54"></line><line x1="292" y1="78" x2="292" y2="58"></line></g><circle cx="88" cy="54" r="3" fill="#171614"></circle><circle cx="200" cy="54" r="3.4" fill="#4a3450"></circle><circle cx="292" cy="58" r="2.8" fill="#171614"></circle></svg></div><div class="tier3-plate-caption"><span class="tier3-plate-tag">Fig. 27 · Show HN</span><span class="tier3-plate-source">news.ycombinator.com</span></div></a><h2 class="story-title"><a class="story-link" href="https://news.ycombinator.com/item?id=50840628">Cekura – Benchmarking emotional intelligence in voice AI</a></h2><p class="story-meta"><span class="story-tag">Show HN</span><span class="story-source">news.ycombinator.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50840628" aria-label="36 comments for Show HN: Cekura – Benchmarking emotional intelligence in voice AI">36 comments</a></p><p class="story-excerpt">Hi HN, I am Tarush, CEO of Cekura and we are working on voice AI benchmarks.</p></article></div></section><section class="band band-footer-tier" aria-label="News in brief and classifieds"><div class="briefs-panel"><h3 class="kicker">News in Brief</h3><div class="briefs-grid"><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://seg6.space/underlay/">Underlay, Arch Linux full screen on a Mac without dual booting</a></h2><p class="story-meta"><span class="story-tag">Show HN</span><span class="story-source">seg6.space</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50848651" aria-label="7 comments for Show HN: Underlay, Arch Linux full screen on a Mac without dual booting">7 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.zyphra.com/our-work/zaya1.5-8b-diffusion">ZAYA1.5-8B-Diffusion: 61.1% on SWE-bench Verified, 2.1x faster decoding</a></h2><p class="story-meta"><span class="story-source">zyphra.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843159" aria-label="16 comments for ZAYA1.5-8B-Diffusion: 61.1% on SWE-bench Verified, 2.1x faster decoding">16 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://wiki.tcl-lang.org/page/MyTcl+2">MyTcl Is a Tcl/Tk IDE</a></h2><p class="story-meta"><span class="story-source">tcl-lang.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843623" aria-label="25 comments for MyTcl Is a Tcl/Tk IDE">25 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/">AlphaFold Kinome: Mapping the internal wiring of the cell</a></h2><p class="story-meta"><span class="story-source">deepmind.google</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50838361" aria-label="46 comments for AlphaFold Kinome: Mapping the internal wiring of the cell">46 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://tourreilles.com/en/notebook/pourquoi-un-site-web-d-artiste/">Art is best seen in person</a></h2><p class="story-meta"><span class="story-source">tourreilles.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843169" aria-label="57 comments for Art is best seen in person">57 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.youtube.com/watch?v=-ieJwYq4j-o">How Boom Supersonic is building a jet engine from scratch [video]</a></h2><p class="story-meta"><span class="story-source">youtube.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843262" aria-label="86 comments for How Boom Supersonic is building a jet engine from scratch [video]">86 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://spaf.cerias.purdue.edu/pers/Spafford-DontBlameTheAuditor-preprint.pdf">The vulnerability flood is 40 years of technical debt [pdf]</a></h2><p class="story-meta"><span class="story-source">purdue.edu</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50842801" aria-label="197 comments for The vulnerability flood is 40 years of technical debt [pdf]">197 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://circuitplan.com/">CircuitPlan – paper schematics in, step-by-step breadboard guide out</a></h2><p class="story-meta"><span class="story-source">circuitplan.com</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50818495" aria-label="1 comment for CircuitPlan – paper schematics in, step-by-step breadboard guide out">1 comment</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.berkeleyside.org/2026/12/07/private-equity-veterinarian-pet-care">Private equity is making pet care worse, vets and owners say</a></h2><p class="story-meta"><span class="story-source">berkeleyside.org</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50842022" aria-label="370 comments for Private equity is making pet care worse, vets and owners say">370 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="http://blog.rongarret.info/2026/12/worst-car-rental-ever.html">Worst Car Rental Ever</a></h2><p class="story-meta"><span class="story-source">rongarret.info</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50843242" aria-label="368 comments for Worst Car Rental Ever">368 comments</a></p></article><article class="story brief-item"><h2 class="story-title"><a class="story-link" href="https://www.growmesh.io/posts/balloon-camera-focus">Building an optical device to set high altitude balloon's camera</a></h2><p class="story-meta"><span class="story-source">growmesh.io</span><span aria-hidden="true">·</span><a class="discussion" href="https://news.ycombinator.com/item?id=50822150" aria-label="5 comments for Building an optical device to set high altitude balloon's camera">5 comments</a></p></article></div></div><aside class="sidebar-panel"><div class="classifieds-box"><h3 class="kicker">Classifieds</h3><section class="job"><p><a href="https://www.ycombinator.com/companies/multifactor/jobs/JR7YPJD-senior-software-engineer-agent-infrastructure"><strong>Multifactor (YC F25) is hiring</strong> an agent infrastructure engineer in San Francisco</a> <code>ycombinator.com</code></p></section><section class="job"><p><a href="https://questdb.com/careers/core-database-engineer/"><strong>QuestDB (YC S20) Is Hiring</strong> a Core Database Engineer</a> <code>questdb.com</code></p></section><section class="job"><p><a href="https://jobs.ashbyhq.com/zeit-ai/92c655b7-3369-4a8d-8bff-07c53beda593"><strong>Zeit AI (YC S24) is hiring</strong> a product engineer (London)</a> <code>ashbyhq.com</code></p></section></div><footer class="imprint"><div class="imprint-header"><svg class="imprint-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="4" fill="#faf8f4"></rect><rect x="2.5" y="2.5" width="59" height="59" rx="2" fill="none" stroke="#171614" stroke-width="3"></rect><rect x="7.5" y="7.5" width="49" height="49" fill="none" stroke="#171614" stroke-width="1.2"></rect><path fill="#171614" d="M10.92 41.17 L10.92 39.35 L14.67 39.15 L16.43 39.15 L20.18 39.35 L20.18 41.17 Z M13.10 41.17 Q13.13 39.77 13.14 38.37 Q13.16 36.97 13.16 35.56 Q13.16 34.14 13.16 32.74 L13.16 31.20 Q13.16 29.77 13.16 28.37 Q13.16 26.97 13.14 25.56 Q13.13 24.15 13.10 22.77 L18.11 22.77 Q18.11 24.17 18.10 25.62 Q18.08 27.06 18.08 28.50 Q18.08 29.94 18.08 31.40 L18.08 32.41 Q18.08 33.89 18.08 35.36 Q18.08 36.83 18.10 38.27 Q18.11 39.71 18.11 41.17 Z M15.76 32.71 L15.76 30.84 L26.82 30.84 L26.82 32.71 Z M22.40 41.17 L22.40 39.35 L26.09 39.15 L27.86 39.15 L31.66 39.35 L31.66 41.17 Z M24.44 41.17 Q24.47 39.74 24.48 38.30 Q24.50 36.86 24.50 35.39 Q24.50 33.92 24.50 32.41 L24.50 31.40 Q24.50 29.94 24.50 28.50 Q24.50 27.06 24.48 25.63 Q24.47 24.20 24.44 22.77 L29.45 22.77 Q29.45 24.15 29.44 25.56 Q29.42 26.97 29.42 28.37 Q29.42 29.77 29.42 31.20 L29.42 32.74 Q29.42 34.14 29.42 35.54 Q29.42 36.94 29.44 38.34 Q29.45 39.74 29.45 41.17 Z M10.92 24.57 L10.92 22.77 L20.18 22.77 L20.18 24.57 L16.43 24.79 L14.67 24.79 Z M22.40 24.57 L22.40 22.77 L31.66 22.77 L31.66 24.57 L27.86 24.79 L26.09 24.79 Z M33.76 41.17 L33.76 39.35 L36.68 39.15 L37.74 39.15 L41.10 39.35 L41.10 41.17 Z M36.14 41.17 L36.14 23.64 L37.77 23.64 L38.13 32.74 L38.13 41.17 Z M45.75 24.57 L45.75 22.77 L53.08 22.77 L53.08 24.57 L50.26 24.79 L49.22 24.79 Z M47.62 41.23 L37.85 26.25 L37.15 26.25 L36.42 24.68 L33.99 24.59 L33.99 22.77 L40.79 22.77 L49.08 35.49 L49.02 35.57 L48.74 30.28 L48.74 22.77 L50.73 22.77 L50.73 41.23 Z"></path></svg><span class="imprint-title">Paper HN</span><span class="imprint-sub">Colophon</span></div><p>Based on <a href="https://github.com/wolfgang42/paper-hn">paper-hn</a> by <a href="https://www.wolfgangfaust.com">Wolfgang Faust</a>.&ensp;
+Data from <a href="https://news.ycombinator.com">Hacker News</a>.&ensp;
+Inspired by <a href="https://unim.press">The Unim.press</a>.</p><div class="imprint-actions"><button class="imprint-shot-btn" id="shot-btn" type="button" title="Download full-page broadsheet PNG"><svg class="imprint-shot-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg><span id="shot-label">Save front page as image</span></button></div></footer></aside></section></main></div><script>(function() {
+	const band = document.querySelector('.band-standard');
+
+	function balanceTier3() {
+		if (!band) return;
+		const slots = Array.from(band.children);
+		if (!slots.length) return;
+		const fillers = Array.from(band.querySelectorAll('.tier3-plate[data-auto-fill]'));
+		if (!fillers.length) return;
+
+		for (const filler of fillers) {
+			filler.hidden = true;
+			filler.style.height = '';
+		}
+
+		const rows = [];
+		for (const slot of slots) {
+			const rect = slot.getBoundingClientRect();
+			if (rect.width === 0 && rect.height === 0) continue;
+			let row = rows.find((r) => Math.abs(r.top - rect.top) < 12);
+			if (!row) {
+				row = { top: rect.top, items: [] };
+				rows.push(row);
+			}
+			row.items.push({ el: slot, rect });
+		}
+
+		const GAP_MARGIN = 11;
+		const MIN_PLATE_HEIGHT = 68;
+		const MAX_PLATE_HEIGHT = 140;
+		const toShow = [];
+
+		for (const row of rows) {
+			if (row.items.length < 2) continue;
+			for (const item of row.items) {
+				const filler = item.el.querySelector('.tier3-plate[data-auto-fill]');
+				if (!filler) continue;
+				const style = window.getComputedStyle(item.el);
+				const padBottom = parseFloat(style.paddingBottom) || 0;
+				const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+				const innerBottom = item.rect.bottom - padBottom - borderBottom;
+				const owner = filler.parentElement;
+				let contentBottom = item.rect.top;
+				if (owner) {
+					for (const child of owner.children) {
+						if (child === filler || child.hidden) continue;
+						const cRect = child.getBoundingClientRect();
+						if (cRect.bottom > contentBottom) contentBottom = cRect.bottom;
+					}
+				}
+				const plateHeight = Math.floor(innerBottom - contentBottom - GAP_MARGIN);
+				if (plateHeight >= MIN_PLATE_HEIGHT) {
+					toShow.push({ filler, height: Math.min(plateHeight, MAX_PLATE_HEIGHT) });
+				}
+			}
+		}
+
+		for (const { filler, height } of toShow) {
+			filler.style.height = `${height}px`;
+			filler.hidden = false;
+		}
+	}
+
+	window.__paperHnBalanceTier3 = balanceTier3;
+
+	function fallbackStoryMedia(img) {
+		const media = img && img.parentElement;
+		if (!media || !media.classList.contains('story-media')) return;
+		const story = media.closest('.story');
+		if (story) story.classList.remove('is-portrait');
+		const fallback = media.previousElementSibling;
+		if (fallback) fallback.hidden = false;
+		media.remove();
+		if (story && story.classList.contains('story-standard')) balanceTier3();
+	}
+
+	function isSuitableLoadedImage(img) {
+		const w = img ? img.naturalWidth : 0;
+		const h = img ? img.naturalHeight : 0;
+		if (!w || !h) return false;
+		const story = img.closest('.story');
+		const ratio = w / h;
+		if (story && story.classList.contains('story-lead')) {
+			return w >= 360 && h >= 200 && ratio >= 0.65 && ratio <= 3.0;
+		}
+		if (story && (story.classList.contains('story-colead') || story.classList.contains('story-feature'))) {
+			return w >= 280 && h >= 150 && ratio >= 0.45 && ratio <= 3.5;
+		}
+		return w >= 200 && h >= 120 && ratio >= 0.35 && ratio <= 4.0;
+	}
+
+	// Fall back to generated cards for undersized/malformed images, and
+	// use side-by-side layout only for distinctly tall card images.
+	function inspectStoryImage(img) {
+		if (!img || !img.naturalWidth || !img.naturalHeight) return;
+		if (!isSuitableLoadedImage(img)) {
+			fallbackStoryMedia(img);
+			return;
+		}
+		const card = img.closest('.story-card');
+		if (!card) return;
+		const isPortrait = img.naturalHeight / img.naturalWidth > 1.2;
+		const changed = card.classList.contains('is-portrait') !== isPortrait;
+		card.classList.toggle('is-portrait', isPortrait);
+		if (changed && card.classList.contains('story-standard')) balanceTier3();
+	}
+	const storyImages = document.querySelectorAll('.story-media img');
+	storyImages.forEach((img) => {
+		if (img.complete && img.naturalWidth > 0) inspectStoryImage(img);
+		else img.addEventListener('load', () => inspectStoryImage(img), { once: true });
+	});
+
+	if (band) {
+		balanceTier3();
+		if (document.fonts && document.fonts.ready) {
+			document.fonts.ready.then(balanceTier3).catch(() => {});
+		}
+		band.querySelectorAll('.story-media img').forEach((img) => {
+			if (!img.complete) {
+				img.addEventListener('load', balanceTier3, { once: true });
+				img.addEventListener('error', balanceTier3, { once: true });
+			}
+		});
+		let rafId = 0;
+		const scheduleBalance = () => {
+			if (rafId) cancelAnimationFrame(rafId);
+			rafId = requestAnimationFrame(() => {
+				rafId = 0;
+				balanceTier3();
+			});
+		};
+		if (typeof ResizeObserver === 'function') {
+			let lastWidth = Math.round(band.getBoundingClientRect().width);
+			const ro = new ResizeObserver((entries) => {
+				const nextWidth = Math.round(entries[0]?.contentRect?.width || 0);
+				if (nextWidth && nextWidth !== lastWidth) {
+					lastWidth = nextWidth;
+					scheduleBalance();
+				}
+			});
+			ro.observe(band);
+		} else {
+			window.addEventListener('resize', scheduleBalance);
+		}
+	}
+})();
+
+window.__PAPER_HN__ = {"current":"2026-12-11","basePath":"..","editions":["2026-12-03","2026-12-04","2026-12-05","2026-12-06","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11"],"isRoot":false};
+(function() {
+	const state = window.__PAPER_HN__;
+	if (!state || !state.current) return;
+
+	const trigger = document.getElementById('cal-trigger');
+	const popover = document.getElementById('cal-popover');
+	const grid = document.getElementById('cal-grid');
+	const monthLabel = document.getElementById('cal-month-label');
+	const prevMonthBtn = document.getElementById('cal-prev-month');
+	const nextMonthBtn = document.getElementById('cal-next-month');
+	const countEl = document.getElementById('cal-count');
+	const latestFooterLink = document.getElementById('cal-latest-link');
+	const prevLink = document.getElementById('nav-prev');
+	const nextLink = document.getElementById('nav-next');
+	const latestLink = document.getElementById('nav-latest');
+
+	let editionList = Array.isArray(state.editions) ? [...new Set(state.editions)].sort() : [state.current];
+	let editionSet = new Set(editionList);
+
+	const [curY, curM] = state.current.split('-').map(Number);
+	let viewYear = curY;
+	let viewMonth = curM - 1; // 0-indexed
+
+	const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+	const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+	const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+	function editionUrl(key) {
+		return `${state.basePath}/editions/${key}.html`;
+	}
+	function shortLabel(key) {
+		const parts = key.split('-').map(Number);
+		return `${SHORT_MONTHS[parts[1] - 1]} ${parts[2]}`;
+	}
+
+	function syncPrevNext() {
+		const idx = editionList.indexOf(state.current);
+		const prev = idx > 0 ? editionList[idx - 1] : null;
+		const next = idx >= 0 && idx < editionList.length - 1 ? editionList[idx + 1] : null;
+		const latest = editionList[editionList.length - 1];
+
+		if (prevLink) {
+			if (prev) {
+				prevLink.href = editionUrl(prev);
+				prevLink.textContent = `← ${shortLabel(prev)}`;
+				prevLink.title = `Previous edition (${prev})`;
+				prevLink.classList.remove('is-disabled');
+				prevLink.removeAttribute('aria-disabled');
+				prevLink.removeAttribute('tabindex');
+			} else {
+				prevLink.href = '#';
+				prevLink.textContent = '← Prev';
+				prevLink.classList.add('is-disabled');
+				prevLink.setAttribute('aria-disabled', 'true');
+				prevLink.setAttribute('tabindex', '-1');
+			}
+		}
+		if (nextLink) {
+			if (next) {
+				nextLink.href = editionUrl(next);
+				nextLink.textContent = `${shortLabel(next)} →`;
+				nextLink.title = `Next edition (${next})`;
+				nextLink.classList.remove('is-disabled');
+				nextLink.removeAttribute('aria-disabled');
+				nextLink.removeAttribute('tabindex');
+			} else {
+				nextLink.href = '#';
+				nextLink.textContent = 'Next →';
+				nextLink.classList.add('is-disabled');
+				nextLink.setAttribute('aria-disabled', 'true');
+				nextLink.setAttribute('tabindex', '-1');
+			}
+		}
+
+		for (const link of [latestLink, latestFooterLink]) {
+			if (!link) continue;
+			link.href = editionUrl(latest);
+			link.hidden = latest === state.current;
+		}
+	}
+
+	function renderCalendar() {
+		monthLabel.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+		grid.innerHTML = '';
+
+		for (const d of DOW) {
+			const el = document.createElement('div');
+			el.className = 'cal-dow';
+			el.textContent = d;
+			grid.appendChild(el);
+		}
+
+		const firstDow = new Date(Date.UTC(viewYear, viewMonth, 1)).getUTCDay();
+		const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0)).getUTCDate();
+
+		for (let i = 0; i < firstDow; i++) {
+			const empty = document.createElement('span');
+			empty.className = 'cal-day';
+			grid.appendChild(empty);
+		}
+
+		const ym = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+		for (let day = 1; day <= daysInMonth; day++) {
+			const key = `${ym}-${String(day).padStart(2, '0')}`;
+			if (key === state.current) {
+				const span = document.createElement('span');
+				span.className = 'cal-day is-current';
+				span.textContent = String(day);
+				span.setAttribute('aria-current', 'date');
+				grid.appendChild(span);
+			} else if (editionSet.has(key)) {
+				const link = document.createElement('a');
+				link.className = 'cal-day is-available';
+				link.href = editionUrl(key);
+				link.textContent = String(day);
+				link.title = `Open edition ${key}`;
+				grid.appendChild(link);
+			} else {
+				const span = document.createElement('span');
+				span.className = 'cal-day';
+				span.textContent = String(day);
+				grid.appendChild(span);
+			}
+		}
+
+		const firstKey = editionList[0] || state.current;
+		const lastKey = editionList[editionList.length - 1] || state.current;
+		const [minY, minM] = firstKey.split('-').map(Number);
+		const [maxY, maxM] = lastKey.split('-').map(Number);
+		prevMonthBtn.disabled = viewYear < minY || (viewYear === minY && viewMonth <= minM - 1);
+		nextMonthBtn.disabled = viewYear > maxY || (viewYear === maxY && viewMonth >= maxM - 1);
+
+		countEl.textContent = `${editionList.length} ${editionList.length === 1 ? 'edition' : 'editions'}`;
+	}
+
+	function setOpen(open) {
+		popover.hidden = !open;
+		trigger.setAttribute('aria-expanded', String(open));
+		if (open) renderCalendar();
+	}
+
+	trigger.addEventListener('click', (e) => {
+		e.stopPropagation();
+		setOpen(popover.hidden);
+	});
+	prevMonthBtn.addEventListener('click', () => {
+		viewMonth -= 1;
+		if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+		renderCalendar();
+	});
+	nextMonthBtn.addEventListener('click', () => {
+		viewMonth += 1;
+		if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+		renderCalendar();
+	});
+	document.addEventListener('click', (e) => {
+		if (!popover.hidden && !popover.contains(e.target) && !trigger.contains(e.target)) {
+			setOpen(false);
+		}
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && !popover.hidden) {
+			setOpen(false);
+			trigger.focus();
+			return;
+		}
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+		if (e.key === '[' && prevLink && !prevLink.classList.contains('is-disabled')) {
+			window.location.href = prevLink.href;
+		} else if (e.key === ']' && nextLink && !nextLink.classList.contains('is-disabled')) {
+			window.location.href = nextLink.href;
+		}
+	});
+
+	syncPrevNext();
+
+	if (window.location.protocol !== 'file:') {
+		fetch(`${state.basePath}/editions.json`, { cache: 'no-cache' })
+			.then((r) => (r.ok ? r.json() : null))
+			.then((data) => {
+				const list = Array.isArray(data) ? data : data?.editions;
+				if (!Array.isArray(list) || !list.length) return;
+				const published = list.filter(key => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key));
+				editionList = [...new Set([...editionList, ...published])].sort();
+				const latest = editionList.at(-1);
+				if (state.isRoot && latest > state.current) {
+					window.location.replace(editionUrl(latest));
+					return;
+				}
+				editionSet = new Set(editionList);
+				syncPrevNext();
+				if (!popover.hidden) renderCalendar();
+			})
+			.catch(() => {});
+	}
+})();
+
+(function() {
+	const shotBtn = document.getElementById('shot-btn');
+	if (!shotBtn) return;
+	let loader = null;
+	shotBtn.addEventListener('click', () => {
+		if (typeof window.__paperHnCapture === 'function') {
+			window.__paperHnCapture(shotBtn);
+			return;
+		}
+		const labelEl = shotBtn.querySelector('#shot-label');
+		const idleText = labelEl ? labelEl.textContent : 'Save front page as image';
+		shotBtn.disabled = true;
+		if (labelEl) labelEl.textContent = 'Loading…';
+		if (!loader) {
+			const basePath = (window.__PAPER_HN__ && typeof window.__PAPER_HN__.basePath === 'string') ? window.__PAPER_HN__.basePath : '.';
+			loader = new Promise((resolve, reject) => {
+				const script = document.createElement('script');
+				script.src = `${basePath}/assets/screenshot.js`;
+				script.onload = () => typeof window.__paperHnCapture === 'function' ? resolve() : reject(new Error('Screenshot helper unavailable'));
+				script.onerror = () => reject(new Error('Could not load screenshot helper'));
+				document.head.appendChild(script);
+			});
+		}
+		loader.then(() => {
+			if (labelEl) labelEl.textContent = idleText;
+			shotBtn.disabled = false;
+			window.__paperHnCapture(shotBtn);
+		}).catch(() => {
+			loader = null;
+			shotBtn.disabled = false;
+			if (labelEl) labelEl.textContent = 'Could not save image';
+			setTimeout(() => { if (labelEl) labelEl.textContent = idleText; }, 3000);
+		});
+	});
+})();</script></body></html>
