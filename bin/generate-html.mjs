@@ -1,4 +1,4 @@
-import {hnget, getitem} from '../lib/hn.mjs'
+import {hnget, getitem, extractHnTextParts} from '../lib/hn.mjs'
 import {
 	page_info,
 	probeImageDimensions,
@@ -12,7 +12,6 @@ import fs from 'fs-extra'
 import path from 'path'
 import {fileURLToPath} from 'url'
 import psl from 'psl'
-import html2text from 'html2plaintext'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const STATIC_ASSETS = [
@@ -245,20 +244,6 @@ function parseExternalUrl(rawUrl) {
 	}
 }
 
-function extractHnTextParts(htmlText, { skipBareUrls = false, skipQuotes = false } = {}) {
-	if (typeof htmlText !== 'string' || !htmlText.trim()) return []
-	return htmlText
-		.split(/<p>/i)
-		.map(p => html2text(p).replace(/\s+/g, ' ').trim())
-		.filter(p => {
-			if (!p) return false
-			if (skipQuotes && /^>/.test(p)) return false
-			if (!skipBareUrls) return true
-			const prose = p.replace(/https?:\/\/\S+/gi, '').trim()
-			return prose.length >= 25
-		})
-}
-
 async function fetchTopHnComment(story, hnOpts) {
 	if (!Number.isInteger(story?.id) || story.id <= 0) return null
 	let kids = Array.isArray(story.kids) ? story.kids : null
@@ -274,9 +259,7 @@ async function fetchTopHnComment(story, hnOpts) {
 		try {
 			const comment = await getitem(kidId, hnOpts)
 			if (!comment || comment.deleted || comment.dead || !comment.text || !comment.by) continue
-			const parts = extractHnTextParts(comment.text, { skipBareUrls: true, skipQuotes: true })
-			const substantial = parts.filter(p => p.replace(/https?:\/\/\S+/gi, '').trim().length >= 35)
-			const chosen = substantial.length ? substantial : parts
+			const chosen = extractHnTextParts(comment.text, { skipBareUrls: true, skipQuotes: true, minLength: 25 })
 			if (chosen.length) {
 				return {
 					id: comment.id,
@@ -653,6 +636,14 @@ async function reextractSnapshotStories(stories, opts) {
 					story.domain = psl.parse(recoveredExternal.parsed.hostname).domain || recoveredExternal.parsed.hostname.replace(/^www\./i, '')
 					recoveredFromHn = true
 					recoveredItemText = item.text || ''
+				} else if (item && item.type === 'story' && !item.deleted && !item.dead) {
+					const selfParts = extractHnTextParts(item.text, { skipBareUrls: true })
+					story.paragraph = selfParts[0] || ''
+					story.deck = ''
+					story.bodyParagraphs = selfParts.slice(0, 3)
+					delete story.leadParagraphs
+					delete story.commentBy
+					delete story.commentId
 				}
 			} catch (error) {
 				console.warn(`Could not check HN item ${story.id}: ${error.message}`)
@@ -674,10 +665,10 @@ async function reextractSnapshotStories(stories, opts) {
 					delete story.commentBy
 					delete story.commentId
 				} else if (recoveredFromHn) {
-					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true })
+					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true, minLength: 25 })
 					story.paragraph = proseParts[0] || ''
 					story.deck = ''
-					story.bodyParagraphs = proseParts.slice(1)
+					story.bodyParagraphs = proseParts.slice(0, 3)
 					delete story.leadParagraphs
 					delete story.commentBy
 					delete story.commentId
@@ -711,10 +702,10 @@ async function reextractSnapshotStories(stories, opts) {
 			} catch (error) {
 				console.warn(`Could not re-extract article preview for ${story.url}: ${error.message}`)
 				if (recoveredFromHn) {
-					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true })
+					const proseParts = extractHnTextParts(recoveredItemText, { skipBareUrls: true, minLength: 25 })
 					story.paragraph = proseParts[0] || ''
 					story.deck = ''
-					story.bodyParagraphs = proseParts.slice(1)
+					story.bodyParagraphs = proseParts.slice(0, 3)
 					delete story.leadParagraphs
 					delete story.commentBy
 					delete story.commentId
@@ -863,10 +854,10 @@ async function rebuildFromSnapshots(opts) {
 		if (!external) { // Self post
 			story.url = 'https://news.ycombinator.com/item?id='+story.id
 			story.domain = 'news.ycombinator.com'
-			const rawParts = extractHnTextParts(story.text)
+			const rawParts = extractHnTextParts(story.text, { skipBareUrls: true })
 			story.paragraph = rawParts[0] || ''
 			story.deck = ''
-			story.bodyParagraphs = rawParts.slice(1)
+			story.bodyParagraphs = rawParts.slice(0, 3)
 			story.image = false
 			story.imageWidth = null
 			story.imageHeight = null
@@ -881,10 +872,10 @@ async function rebuildFromSnapshots(opts) {
 			story.deck = info.deck || ''
 			story.bodyParagraphs = info.paragraphs || []
 			if (!story.paragraph && !story.bodyParagraphs.length && story.text) {
-				const proseParts = extractHnTextParts(story.text, { skipBareUrls: true })
+				const proseParts = extractHnTextParts(story.text, { skipBareUrls: true, minLength: 25 })
 				if (proseParts.length) {
 					story.paragraph = proseParts[0]
-					story.bodyParagraphs = proseParts.slice(1)
+					story.bodyParagraphs = proseParts.slice(0, 3)
 				}
 			}
 			story.image = info.image || false
