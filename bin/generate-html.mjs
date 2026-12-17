@@ -1,4 +1,4 @@
-import {hnget, getitem, extractHnTextParts} from '../lib/hn.mjs'
+import {hnget, getitem, extractHnTextParts, isWithdrawnTitle, isPublishableStory, plainStoryTitle} from '../lib/hn.mjs'
 import {
 	page_info,
 	probeImageDimensions,
@@ -14,6 +14,7 @@ import {fileURLToPath} from 'url'
 import psl from 'psl'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const STORIES_PER_EDITION = 30
 const STATIC_ASSETS = [
 	'favicon.svg',
 	'favicon.png',
@@ -428,7 +429,7 @@ async function fillMissingDigestsWithTopComments(stories, hnOpts) {
 function formatStoriesForRender(rawStories) {
 	const seenImages = new Set()
 	return rawStories.map((raw, index) => {
-		const story = { ...raw }
+		const story = { ...raw, title: plainStoryTitle(raw.title) }
 		if (story.image && !isSuitableStoryImage(story.image, story.imageWidth, story.imageHeight, index)) {
 			story.image = false
 			story.imageWidth = null
@@ -626,6 +627,13 @@ async function reextractSnapshotStories(stories, opts) {
 		const isHnItemUrl = typeof story.url === 'string' && /^https?:\/\/news\.ycombinator\.com\/item\?id=\d+/i.test(story.url)
 		let recoveredFromHn = false
 		let recoveredItemText = ''
+
+		// An author may correct a withdrawn headline after the edition was saved.
+		if (isWithdrawnTitle(story.title) && Number.isInteger(story.id) && story.id > 0) {
+			const current = await getitem(story.id, { refresh: true })
+			if (!isPublishableStory(current)) continue
+			story.title = current.title
+		}
 
 		if ((isHnItemUrl || story.domain === 'news.ycombinator.com') && Number.isInteger(story.id) && story.id > 0) {
 			try {
@@ -847,9 +855,9 @@ async function rebuildFromSnapshots(opts) {
 	await fs.ensureDir('cache/img-meta')
 
 	const stories = []
-	for (const storyid of (await hnget(opts.feed, hnOpts)).slice(0, 30)) {
+	for (const storyid of await hnget(opts.feed, hnOpts)) {
 		const story = await getitem(storyid, hnOpts)
-		if (!story || story.type !== 'story') continue // Filter out jobs/deleted
+		if (!isPublishableStory(story)) continue
 		const external = parseExternalUrl(story.url)
 		if (!external) { // Self post
 			story.url = 'https://news.ycombinator.com/item?id='+story.id
@@ -886,6 +894,7 @@ async function rebuildFromSnapshots(opts) {
 			}
 		}
 		stories.push(story)
+		if (stories.length === STORIES_PER_EDITION) break
 	}
 
 	await resolveStoryImages(stories, { refresh: opts.refresh })
