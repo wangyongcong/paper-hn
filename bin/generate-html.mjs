@@ -1,6 +1,7 @@
-import {hnget, getitem, extractHnTextParts, isWithdrawnTitle, isPublishableStory, plainStoryTitle} from '../lib/hn.mjs'
+import {hnget, getitem, topStoryIdsForYear, extractHnTextParts, isWithdrawnTitle, isPublishableStory, plainStoryTitle} from '../lib/hn.mjs'
 import {
 	page_info,
+	fetchImage,
 	probeImageDimensions,
 	isBadImageUrl,
 	isSuitableImageDims,
@@ -12,6 +13,7 @@ import fs from 'fs-extra'
 import path from 'path'
 import {fileURLToPath} from 'url'
 import psl from 'psl'
+import sharp from 'sharp'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const STORIES_PER_EDITION = 30
@@ -51,6 +53,7 @@ function parseArgs(argv) {
 		from: null,
 		to: null,
 		days: null,
+		annual: null,
 		feed: 'topstories',
 	}
 	for (let i = 0; i < argv.length; i++) {
@@ -77,6 +80,8 @@ function parseArgs(argv) {
 				throw new Error(`Invalid --days "${rawDays}". Expected a positive integer.`)
 			}
 			opts.days = parsed
+		} else if (arg === '--annual' && argv[i + 1]) {
+			opts.annual = argv[++i]
 		} else if (arg === '--feed' && argv[i + 1]) {
 			opts.feed = argv[++i]
 		}
@@ -84,6 +89,15 @@ function parseArgs(argv) {
 	for (const flag of ['date', 'from', 'to']) {
 		if (opts[flag] && !isValidDateKey(opts[flag])) {
 			throw new Error(`Invalid --${flag} "${opts[flag]}". Expected YYYY-MM-DD.`)
+		}
+	}
+	if (opts.annual) {
+		const lastFullYear = new Date().getUTCFullYear() - 1
+		if (!/^\d{4}$/.test(opts.annual) || Number(opts.annual) < 2007 || Number(opts.annual) > lastFullYear) {
+			throw new Error(`Invalid --annual "${opts.annual}". Expected a completed year from 2007 to ${lastFullYear}.`)
+		}
+		if (opts.date || opts.from || opts.to || opts.days) {
+			throw new Error('Cannot combine --annual with --date, --from, --to, or --days.')
 		}
 	}
 	if (opts.date && (opts.from || opts.to || opts.days)) {
@@ -172,6 +186,25 @@ async function collectEditions(outDir, extraDates = []) {
 	return [...editionSet].sort()
 }
 
+// Annual editions live beside the dailies as editions/YYYY.html but are listed separately,
+// so they never become the "latest" edition or a stop in the daily Prev / Next order.
+async function collectAnnuals(outDir) {
+	const editionsDir = path.join(outDir, 'editions')
+	if (!await fs.exists(editionsDir)) return []
+	return (await fs.readdir(editionsDir))
+		.map(file => file.match(/^(\d{4})\.html$/)?.[1])
+		.filter(Boolean)
+		.sort()
+}
+
+async function writeManifest(outDir, editions, annuals) {
+	await fs.writeJson(path.join(outDir, 'editions.json'), {
+		latest: editions[editions.length - 1],
+		editions,
+		annuals,
+	}, { spaces: 2 })
+}
+
 function serializeStoryForSnapshot(story) {
 	const out = {
 		id: story.id,
@@ -215,6 +248,7 @@ function serializeStoryForSnapshot(story) {
 		if (Number.isInteger(story.imageHeight) && story.imageHeight > 0) {
 			out.imageHeight = story.imageHeight
 		}
+		if (story.savedImage) out.savedImage = story.savedImage
 	}
 	return out
 }
@@ -617,10 +651,6 @@ function selectTargetEditions(availableEditions, opts) {
 }
 
 async function reextractSnapshotStories(stories, opts) {
-	await fs.ensureDir('cache/hn/item')
-	await fs.ensureDir('cache/url')
-	await fs.ensureDir('cache/img-meta')
-
 	const updatedStories = []
 	for (const raw of stories) {
 		const story = { ...raw }
@@ -733,6 +763,153 @@ async function reextractSnapshotStories(stories, opts) {
 	return updatedStories
 }
 
+async function ensureCacheDirs() {
+	await fs.ensureDir('cache/hn/item')
+	await fs.ensureDir('cache/url')
+	await fs.ensureDir('cache/img-meta')
+}
+
+// Adds article previews, images, and comment fallbacks to raw HN story items
+async function prepareStories(items, opts) {
+	const stories = []
+	for (const story of items) {
+		const external = parseExternalUrl(story.url)
+		if (!external) { // Self post
+			story.url = 'https://news.ycombinator.com/item?id='+story.id
+			story.domain = 'news.ycombinator.com'
+			const rawParts = extractHnTextParts(story.text, { skipBareUrls: true })
+			story.paragraph = rawParts[0] || ''
+			story.deck = ''
+			story.bodyParagraphs = rawParts.slice(0, 3)
+			story.image = false
+			story.imageWidth = null
+			story.imageHeight = null
+		} else {
+			story.url = external.url
+			story.domain = psl.parse(external.parsed.hostname).domain || external.parsed.hostname.replace(/^www\./i, '')
+			const info = await page_info(story.url).catch(error => {
+				console.warn(`Could not load article preview for ${story.url}: ${error.message}`)
+				return {}
+			})
+			story.paragraph = info.paragraph || ''
+			story.deck = info.deck || ''
+			story.bodyParagraphs = info.paragraphs || []
+			if (!story.paragraph && !story.bodyParagraphs.length && story.text) {
+				const proseParts = extractHnTextParts(story.text, { skipBareUrls: true, minLength: 25 })
+				if (proseParts.length) {
+					story.paragraph = proseParts[0]
+					story.bodyParagraphs = proseParts.slice(0, 3)
+				}
+			}
+			story.image = info.image || false
+			story.imageWidth = info.imageWidth || null
+			story.imageHeight = info.imageHeight || null
+			if (Array.isArray(info.imageCandidates) && info.imageCandidates.length) {
+				story._imageCandidates = info.imageCandidates
+			}
+		}
+		stories.push(story)
+	}
+
+	await resolveStoryImages(stories, { refresh: opts.refresh })
+	await fillMissingDigestsWithTopComments(stories, { refresh: opts.refresh })
+
+	return stories
+}
+
+// Annual editions are meant to be reopened years later, so keep our own copy of each photo
+// instead of linking to the source site as the dailies do. A story whose photo cannot be
+// saved falls back to the linked original.
+async function saveAnnualImages(outDir, year, stories) {
+	const dir = path.join(outDir, 'images', year)
+	await fs.ensureDir(dir)
+	const kept = new Set()
+	for (const story of stories) {
+		delete story.savedImage
+		if (!story.image) continue
+		const name = `${story.id}.webp`
+		const file = path.join(dir, name)
+		try {
+			const photo = await sharp(await fetchImage(story.image))
+				.rotate()
+				.resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+				.webp({ quality: 80 })
+				.toBuffer()
+			await fs.writeFile(file, photo)
+		} catch (error) {
+			console.warn(`Could not save image for story ${story.id}: ${error.message}`)
+			if (!await fs.exists(file)) continue // An earlier run may already have a copy
+		}
+		story.savedImage = `images/${year}/${name}`
+		kept.add(name)
+	}
+	for (const name of await fs.readdir(dir)) {
+		if (!kept.has(name)) await fs.remove(path.join(dir, name))
+	}
+}
+
+async function writeAnnualEdition(outDir, year, stories) {
+	const editions = await collectEditions(outDir)
+	const annuals = [...new Set([...await collectAnnuals(outDir), year])].sort()
+	const html = pug.renderFile('index.pug', {
+		stories: formatStoriesForRender(stories).map(story => (
+			story.image && story.savedImage ? { ...story, image: `../${story.savedImage}` } : story
+		)),
+		jobs: [],
+		annual: year,
+		annuals,
+		editions,
+		basePath: '..',
+		isRoot: false,
+	})
+	await fs.outputFile(path.join(outDir, 'editions', `${year}.html`), html)
+	await writeManifest(outDir, editions, annuals)
+	await copyStaticAssets(outDir)
+}
+
+async function generateAnnualEdition(opts) {
+	const hnOpts = { refresh: opts.refresh }
+	// Ask for spares: some hits are deleted, dead, or a second submission of the same link
+	const ids = await topStoryIdsForYear(Number(opts.annual), STORIES_PER_EDITION + 15)
+	const candidates = []
+	for (const id of ids) {
+		const item = await getitem(id, hnOpts)
+		if (isPublishableStory(item)) candidates.push(item)
+	}
+	candidates.sort((a, b) => b.score - a.score)
+	const seenUrls = new Set()
+	const top = candidates.filter((item) => {
+		if (!item.url) return true
+		if (seenUrls.has(item.url)) return false
+		seenUrls.add(item.url)
+		return true
+	}).slice(0, STORIES_PER_EDITION)
+	if (top.length < STORIES_PER_EDITION) {
+		throw new Error(`Only found ${top.length} stories for ${opts.annual}; not publishing an incomplete annual edition.`)
+	}
+
+	const stories = await prepareStories(top, opts)
+	await saveAnnualImages(opts.outDir, opts.annual, stories)
+	await fs.outputJson(path.join(opts.outDir, 'data', `${opts.annual}.json`), buildEditionSnapshot(opts.annual, stories, []))
+	await writeAnnualEdition(opts.outDir, opts.annual, stories)
+	console.log(`Generated annual edition ${opts.annual} (${stories.length} stories) in ${path.resolve(opts.outDir)}`)
+}
+
+async function rebuildAnnualEdition(opts) {
+	const snapshotPath = path.join(opts.outDir, 'data', `${opts.annual}.json`)
+	if (!await fs.exists(snapshotPath)) {
+		throw new Error(`No saved annual edition at ${snapshotPath}. Run with --annual ${opts.annual} first.`)
+	}
+	let { stories } = await fs.readJson(snapshotPath)
+	if (opts.reextract) {
+		stories = await reextractSnapshotStories(stories, opts)
+		await saveAnnualImages(opts.outDir, opts.annual, stories)
+		await fs.writeJson(snapshotPath, buildEditionSnapshot(opts.annual, stories, []))
+	}
+	await writeAnnualEdition(opts.outDir, opts.annual, stories)
+	console.log(`Rebuilt annual edition ${opts.annual}${opts.reextract ? ' (re-extracted)' : ''} in ${path.resolve(opts.outDir)}`)
+}
+
 async function rebuildFromSnapshots(opts) {
 	const dataDir = path.join(opts.outDir, 'data')
 	const editionsDir = path.join(opts.outDir, 'editions')
@@ -770,6 +947,7 @@ async function rebuildFromSnapshots(opts) {
 	await fs.ensureDir(dataDir)
 
 	const editions = await collectEditions(opts.outDir, targetKeys)
+	const annuals = await collectAnnuals(opts.outDir)
 	const latestKey = editions[editions.length - 1]
 	const compileTemplate = pug.compileFile('index.pug')
 
@@ -815,6 +993,7 @@ async function rebuildFromSnapshots(opts) {
 			editionDate,
 			editionKey,
 			editions,
+			annuals,
 		}
 		await fs.writeFile(
 			path.join(editionsDir, `${editionKey}.html`),
@@ -828,10 +1007,7 @@ async function rebuildFromSnapshots(opts) {
 		}
 	}
 
-	await fs.writeJson(path.join(opts.outDir, 'editions.json'), {
-		latest: latestKey,
-		editions,
-	}, { spaces: 2 })
+	await writeManifest(opts.outDir, editions, annuals)
 	await copyStaticAssets(opts.outDir)
 
 	const sources = []
@@ -843,6 +1019,11 @@ async function rebuildFromSnapshots(opts) {
 
 ;(async () => {
 	const opts = parseArgs(process.argv.slice(2))
+	await ensureCacheDirs()
+	if (opts.annual) {
+		await (opts.rebuild ? rebuildAnnualEdition(opts) : generateAnnualEdition(opts))
+		return
+	}
 	if (opts.rebuild) {
 		await rebuildFromSnapshots(opts)
 		return
@@ -850,55 +1031,14 @@ async function rebuildFromSnapshots(opts) {
 
 	const hnOpts = { refresh: opts.refresh }
 
-	await fs.ensureDir('cache/hn/item')
-	await fs.ensureDir('cache/url')
-	await fs.ensureDir('cache/img-meta')
-
-	const stories = []
+	const items = []
 	for (const storyid of await hnget(opts.feed, hnOpts)) {
 		const story = await getitem(storyid, hnOpts)
 		if (!isPublishableStory(story)) continue
-		const external = parseExternalUrl(story.url)
-		if (!external) { // Self post
-			story.url = 'https://news.ycombinator.com/item?id='+story.id
-			story.domain = 'news.ycombinator.com'
-			const rawParts = extractHnTextParts(story.text, { skipBareUrls: true })
-			story.paragraph = rawParts[0] || ''
-			story.deck = ''
-			story.bodyParagraphs = rawParts.slice(0, 3)
-			story.image = false
-			story.imageWidth = null
-			story.imageHeight = null
-		} else {
-			story.url = external.url
-			story.domain = psl.parse(external.parsed.hostname).domain || external.parsed.hostname.replace(/^www\./i, '')
-			const info = await page_info(story.url).catch(error => {
-				console.warn(`Could not load article preview for ${story.url}: ${error.message}`)
-				return {}
-			})
-			story.paragraph = info.paragraph || ''
-			story.deck = info.deck || ''
-			story.bodyParagraphs = info.paragraphs || []
-			if (!story.paragraph && !story.bodyParagraphs.length && story.text) {
-				const proseParts = extractHnTextParts(story.text, { skipBareUrls: true, minLength: 25 })
-				if (proseParts.length) {
-					story.paragraph = proseParts[0]
-					story.bodyParagraphs = proseParts.slice(0, 3)
-				}
-			}
-			story.image = info.image || false
-			story.imageWidth = info.imageWidth || null
-			story.imageHeight = info.imageHeight || null
-			if (Array.isArray(info.imageCandidates) && info.imageCandidates.length) {
-				story._imageCandidates = info.imageCandidates
-			}
-		}
-		stories.push(story)
-		if (stories.length === STORIES_PER_EDITION) break
+		items.push(story)
+		if (items.length === STORIES_PER_EDITION) break
 	}
-
-	await resolveStoryImages(stories, { refresh: opts.refresh })
-	await fillMissingDigestsWithTopComments(stories, hnOpts)
+	const stories = await prepareStories(items, opts)
 
 	const jobs = []
 	for (const jobid of (await hnget('jobstories', hnOpts)).slice(0, 3)) {
@@ -925,6 +1065,7 @@ async function rebuildFromSnapshots(opts) {
 	await fs.writeJson(path.join(dataDir, `${editionKey}.json`), buildEditionSnapshot(editionKey, stories, jobs))
 
 	const editions = await collectEditions(opts.outDir, [editionKey])
+	const annuals = await collectAnnuals(opts.outDir)
 	const formattedStories = formatStoriesForRender(stories)
 	const renderEdition = (basePath, isRoot) => pug.renderFile('index.pug', {
 		stories: formattedStories,
@@ -932,15 +1073,13 @@ async function rebuildFromSnapshots(opts) {
 		editionDate,
 		editionKey,
 		editions,
+		annuals,
 		basePath,
 		isRoot,
 	})
 
 	await fs.writeFile(path.join(editionsDir, `${editionKey}.html`), renderEdition('..', false))
-	await fs.writeJson(path.join(opts.outDir, 'editions.json'), {
-		latest: editions[editions.length - 1],
-		editions,
-	}, { spaces: 2 })
+	await writeManifest(opts.outDir, editions, annuals)
 
 	const rootIndexPath = path.join(opts.outDir, 'index.html')
 	if (editionKey === editions[editions.length - 1] || !(await fs.exists(rootIndexPath))) {

@@ -23,6 +23,11 @@ on:
         required: false
         default: ''
         type: string
+      annual:
+        description: 'Rebuild the annual edition of this year instead, e.g. 2025 (leave the date inputs blank)'
+        required: false
+        default: ''
+        type: string
       reextract:
         description: 'Re-extract article digests & images for saved stories (keeps the exact HN lineup)'
         required: false
@@ -70,6 +75,7 @@ jobs:
           FROM_DATE: ${{ github.event.inputs.from || '' }}
           TO_DATE: ${{ github.event.inputs.to || '' }}
           LAST_DAYS: ${{ github.event.inputs.days || '' }}
+          ANNUAL: ${{ github.event.inputs.annual || '' }}
           REEXTRACT: ${{ github.event.inputs.reextract }}
         run: |
           if [ ! -d dist ]; then
@@ -88,6 +94,9 @@ jobs:
           if [ -n "$LAST_DAYS" ]; then
             ARGS+=(--days "$LAST_DAYS")
           fi
+          if [ -n "$ANNUAL" ]; then
+            ARGS+=(--annual "$ANNUAL")
+          fi
           if [ "$REEXTRACT" = "true" ]; then
             ARGS+=(--reextract)
           fi
@@ -101,6 +110,7 @@ jobs:
           FROM_DATE: ${{ github.event.inputs.from || '' }}
           TO_DATE: ${{ github.event.inputs.to || '' }}
           LAST_DAYS: ${{ github.event.inputs.days || '' }}
+          ANNUAL: ${{ github.event.inputs.annual || '' }}
           REEXTRACT: ${{ github.event.inputs.reextract }}
         run: |
           if [ ! -d dist/.git ]; then
@@ -110,7 +120,9 @@ jobs:
           git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C dist add -A
           if ! git -C dist diff --cached --quiet; then
-            if [ -n "$TARGET_DATE" ]; then
+            if [ -n "$ANNUAL" ]; then
+              SCOPE="${ANNUAL} annual"
+            elif [ -n "$TARGET_DATE" ]; then
               SCOPE="$TARGET_DATE"
             elif [ -n "$LAST_DAYS" ]; then
               SCOPE="last ${LAST_DAYS} day(s)"

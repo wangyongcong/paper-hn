@@ -3,6 +3,7 @@ data/
 dist/
 editions/
 editions.json
+images/
 node_modules/
 index.html
 titles.json

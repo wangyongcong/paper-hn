@@ -15,6 +15,11 @@ on:
         options:
           - topstories
           - beststories
+      annual:
+        description: 'Publish only the annual edition of this completed year, e.g. 2025 (leave blank for the daily edition)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -43,16 +48,36 @@ jobs:
             git -C dist remote add origin "$REPO_URL"
           fi
 
-      - name: Check if today's edition already exists
+      - name: Decide which editions to build
         id: check
+        env:
+          INPUT_ANNUAL: ${{ github.event.inputs.annual || '' }}
         run: |
           TODAY=$(date -u +%Y-%m-%d)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -f "dist/editions/${TODAY}.html" ]; then
+          DAILY=true
+          ANNUAL=""
+          if [ -n "$INPUT_ANNUAL" ]; then
+            DAILY=false
+            ANNUAL="$INPUT_ANNUAL"
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ -f "dist/editions/${TODAY}.html" ]; then
             echo "Edition ${TODAY} already published; skipping duplicate scheduled run."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            DAILY=false
           else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+            # January 1-7: publish last year's annual edition before the daily that announces it.
+            # January 4 rebuilds it, once votes on the last December stories have settled.
+            case "$TODAY" in
+              *-01-0[1-7])
+                LAST_YEAR=$(( ${TODAY%%-*} - 1 ))
+                if [ ! -f "dist/editions/${LAST_YEAR}.html" ] || [ "${TODAY#*-}" = "01-04" ]; then
+                  ANNUAL="$LAST_YEAR"
+                fi
+                ;;
+            esac
           fi
+          if [ "$DAILY" = "false" ] && [ -z "$ANNUAL" ]; then SKIP=true; else SKIP=false; fi
+          echo "daily=$DAILY" >> "$GITHUB_OUTPUT"
+          echo "annual=$ANNUAL" >> "$GITHUB_OUTPUT"
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
         if: steps.check.outputs.skip != 'true'
@@ -65,8 +90,16 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: yarn install --frozen-lockfile
 
+      - name: Generate annual edition
+        if: steps.check.outputs.annual != ''
+        # A failed annual must not hold back the daily paper
+        continue-on-error: ${{ steps.check.outputs.daily == 'true' }}
+        env:
+          ANNUAL: ${{ steps.check.outputs.annual }}
+        run: node ./bin/generate-html.mjs --out dist --refresh --annual "$ANNUAL"
+
       - name: Generate daily edition
-        if: steps.check.outputs.skip != 'true'
+        if: steps.check.outputs.daily == 'true'
         env:
           FEED: ${{ github.event.inputs.feed || 'topstories' }}
         run: |
@@ -76,13 +109,20 @@ jobs:
 
       - name: Publish to gh-pages branch
         if: steps.check.outputs.skip != 'true'
+        env:
+          DAILY: ${{ steps.check.outputs.daily }}
+          ANNUAL: ${{ steps.check.outputs.annual }}
         run: |
           git -C dist config user.name "github-actions[bot]"
           git -C dist config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C dist add -A
           if ! git -C dist diff --cached --quiet; then
-            EDITION_DATE=$(node -p "JSON.parse(require('fs').readFileSync('dist/editions.json', 'utf8')).latest")
-            git -C dist commit -m "Publish edition ${EDITION_DATE}"
+            if [ "$DAILY" = "true" ]; then
+              EDITION=$(node -p "JSON.parse(require('fs').readFileSync('dist/editions.json', 'utf8')).latest")
+            else
+              EDITION="$ANNUAL (annual)"
+            fi
+            git -C dist commit -m "Publish edition ${EDITION}"
             git -C dist push origin gh-pages
           else
             echo "No changes to publish."

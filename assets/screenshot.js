@@ -423,7 +423,7 @@
 				throw new Error('Generated screenshot was empty.');
 			}
 
-			const editionKey = window.__PAPER_HN__ && window.__PAPER_HN__.current;
+			const editionKey = window.__PAPER_HN__ && (window.__PAPER_HN__.current || window.__PAPER_HN__.annual);
 			const filename = editionKey ? `paper-hn-${editionKey}.png` : 'paper-hn.png';
 			downloadBlob(blob, filename);
 		} finally {

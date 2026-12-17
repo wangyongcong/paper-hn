@@ -328,6 +328,10 @@ mixin storyMeta(story, tag)
 		if story.domain
 			span.story-source=story.domain
 			span(aria-hidden='true') ·
+		if annual && story.time
+			- const posted = new Date(story.time * 1000)
+			time.story-date(datetime=posted.toISOString())=posted.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
+			span(aria-hidden='true') ·
 		a.discussion(href='https://news.ycombinator.com/item?id='+story.id aria-label=discussionLabel+' for '+story.title)=discussionLabel
 
 mixin storyDigest(story, paragraphs)
@@ -350,8 +354,15 @@ html(lang="en")
 	- const prevEdition = currentIdx > 0 ? allEditions[currentIdx - 1] : null
 	- const nextEdition = currentIdx >= 0 && currentIdx < allEditions.length - 1 ? allEditions[currentIdx + 1] : null
 	- const latestEdition = allEditions.length ? allEditions[allEditions.length - 1] : editionKey
-	- const isLatest = !editionKey || editionKey === latestEdition
+	- const isLatest = !annual && (!editionKey || editionKey === latestEdition)
 	- const latestUrl = `${resolvedBase}/editions/${latestEdition}.html`
+	- const annualList = Array.isArray(annuals) ? annuals : []
+	- const annualIdx = annual ? annualList.indexOf(annual) : -1
+	- const prevAnnual = annualIdx > 0 ? annualList[annualIdx - 1] : null
+	- const nextAnnual = annualIdx >= 0 && annualIdx < annualList.length - 1 ? annualList[annualIdx + 1] : null
+	- // Daily editions of January 1-7 announce the annual edition of the year just ended
+	- const lastYear = editionKey && /-01-0[1-7]$/.test(editionKey) ? String(Number(editionKey.slice(0, 4)) - 1) : null
+	- const promoAnnual = lastYear && annualList.includes(lastYear) ? lastYear : null
 	- const issueNumber = stories.length ? Math.max(...stories.map(s => s.id)) : ''
 	- const bannerStories = stories.slice(0, 2)
 	- const featureStories = stories.slice(2, 5)
@@ -544,7 +555,7 @@ html(lang="en")
 		const tier3ArtMap = assignUniqueArt(tier3ArtItems, 6, cardPalette.length)
 	- const fmtShortKey = (key) => { const d = new Date(key + 'T12:00:00Z'); return d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) }
 	head
-		title=editionKey ? `Paper HN — ${editionKey}` : 'Paper HN'
+		title=annual ? `Paper HN — The Year ${annual}` : editionKey ? `Paper HN — ${editionKey}` : 'Paper HN'
 		meta(charset='utf-8')
 		meta(name="viewport" content="width=device-width, initial-scale=1")
 		link(rel="icon" type="image/svg+xml" href=`${resolvedBase}/favicon.svg`)
@@ -824,6 +835,62 @@ html(lang="en")
 				font-weight: 600;
 				text-decoration: underline;
 				text-underline-offset: 2px;
+			}
+
+			.cal-annuals {
+				margin-top: 0.5rem;
+				padding-top: 0.5rem;
+				border-top: 1px solid var(--rule-light);
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				gap: 0.25rem 0.6rem;
+				font-size: 0.72rem;
+				font-variant-numeric: tabular-nums;
+				color: var(--ink-muted);
+			}
+			.cal-annuals[hidden] { display: none }
+			.cal-annuals-label { margin-right: auto }
+			.cal-annuals a {
+				color: var(--ink);
+				font-weight: 600;
+				text-decoration: underline;
+				text-underline-offset: 2px;
+			}
+			.cal-annuals [aria-current] {
+				color: var(--ink);
+				font-weight: 700;
+			}
+
+			/* Annual edition: January announcement on dailies, subtitle on the annual itself */
+			.annual-strip {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				align-items: baseline;
+				gap: 0.15rem 0.75rem;
+				padding: 0.55rem 0.5rem;
+				border-bottom: 1px solid var(--rule);
+				text-align: center;
+				font-size: 1.05rem;
+				line-height: 1.35;
+			}
+			a.annual-strip:hover {
+				background: var(--paper-tint);
+				text-decoration: none;
+			}
+			a.annual-strip:focus-visible {
+				outline: 2px solid var(--ink);
+				outline-offset: 2px;
+			}
+			.annual-strip-title { font-weight: 700 }
+			.annual-strip-kicker {
+				font-family: var(--font-sans);
+				font-size: 0.72rem;
+				font-weight: 600;
+				letter-spacing: 0.09em;
+				text-transform: uppercase;
+				color: var(--ink-muted);
 			}
 
 			/* Broadsheet 12-Track Grid */
@@ -1526,7 +1593,7 @@ html(lang="en")
 				.mastspan { justify-content: space-between }
 				.edition-date-full { display: none }
 				.edition-date-short { display: inline }
-				.edition-label { display: none }
+				.edition-label:not(.is-annual) { display: none }
 				.cal-popover { right: 0; width: min(268px, calc(100vw - 1.8rem)) }
 				.lead-body { grid-template-columns: 1fr }
 				.story-feature, .story-standard {
@@ -1553,30 +1620,40 @@ html(lang="en")
 		.page
 			header.masthead
 				h1.masthead-title: a(href='https://news.ycombinator.com') Hacker News
-				if editionDate
+				if editionDate || annual
 					.mastspan
 						.mast-meta
 							a.mast-seal-link(href=isLatest ? 'https://news.ycombinator.com' : latestUrl aria-label=isLatest ? 'Hacker News' : 'Latest Paper HN edition' title=isLatest ? 'Hacker News' : 'Latest Paper HN edition')
 								+hnMark('mast-seal-icon')
 							span.mast-meta-text
-								if issueNumber
-									span.issue-number No. #{issueNumber}
-								span.edition-label Daily Edition
+								if annual
+									span.edition-label.is-annual Annual Edition
+								else
+									if issueNumber
+										span.issue-number No. #{issueNumber}
+									span.edition-label Daily Edition
 						nav.edition-nav(aria-label='Edition archive')
-							if prevEdition
+							if prevAnnual
+								a#nav-prev.nav-link(href=`${resolvedBase}/editions/${prevAnnual}.html` title=`Previous annual edition (${prevAnnual})`) ← #{prevAnnual}
+							else if prevEdition && !annual
 								a#nav-prev.nav-link(href=`${resolvedBase}/editions/${prevEdition}.html` title=`Previous edition (${prevEdition})`) ← #{fmtShortKey(prevEdition)}
 							else
 								a#nav-prev.nav-link.is-disabled(href='#' aria-disabled='true' tabindex='-1') ← Prev
 							button#cal-trigger.cal-trigger(type='button' aria-expanded='false' aria-controls='cal-popover' aria-haspopup='dialog')
-								time(datetime=editionDate.toISOString())
-									span.edition-date-full=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', dateStyle: 'full'})
-									span.edition-date-short=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'})
+								if annual
+									time(datetime=annual) The Year #{annual}
+								else
+									time(datetime=editionDate.toISOString())
+										span.edition-date-full=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', dateStyle: 'full'})
+										span.edition-date-short=editionDate.toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'})
 								span.cal-caret(aria-hidden='true') ▾
-							if nextEdition
+							if nextAnnual
+								a#nav-next.nav-link(href=`${resolvedBase}/editions/${nextAnnual}.html` title=`Next annual edition (${nextAnnual})`) #{nextAnnual} →
+							else if nextEdition && !annual
 								a#nav-next.nav-link(href=`${resolvedBase}/editions/${nextEdition}.html` title=`Next edition (${nextEdition})`) #{fmtShortKey(nextEdition)} →
 							else
 								a#nav-next.nav-link.is-disabled(href='#' aria-disabled='true' tabindex='-1') Next →
-							a#nav-latest.nav-link.latest-pill(href=latestUrl hidden=isLatest) Latest
+							a#nav-latest.nav-link.latest-pill(href=latestUrl hidden=isLatest || !latestEdition) #{annual ? 'Daily' : 'Latest'}
 							#cal-popover.cal-popover(role='dialog' aria-label='Browse editions by date' hidden)
 								.cal-header
 									button#cal-prev-month.cal-step(type='button' aria-label='Previous month') ◀
@@ -1585,7 +1662,16 @@ html(lang="en")
 								#cal-grid.cal-grid
 								.cal-footer
 									span#cal-count
-									a#cal-latest-link(href=latestUrl hidden=isLatest) Latest edition
+									a#cal-latest-link(href=latestUrl hidden=isLatest || !latestEdition) Latest edition
+								#cal-annuals.cal-annuals(hidden)
+				if promoAnnual
+					a.annual-strip(href=`${resolvedBase}/editions/${promoAnnual}.html`)
+						span.annual-strip-kicker Special Edition
+						span.annual-strip-title The Year #{promoAnnual} in Hacker News →
+				else if annual
+					p.annual-strip(style='margin: 0')
+						span.annual-strip-title The Year #{annual} in Hacker News
+						span.annual-strip-kicker The #{stories.length} most upvoted stories
 
 			main.broadsheet
 				if bannerStories.length
@@ -1846,10 +1932,10 @@ html(lang="en")
 				}
 			})();
 
-			window.__PAPER_HN__ = !{JSON.stringify({ current: editionKey || null, basePath: resolvedBase, editions: allEditions, isRoot: Boolean(isRoot) }).replace(/</g, '\\u003c')};
+			window.__PAPER_HN__ = !{JSON.stringify({ current: editionKey || null, annual: annual || null, basePath: resolvedBase, editions: allEditions, annuals: annualList, isRoot: Boolean(isRoot) }).replace(/</g, '\\u003c')};
 			(function() {
 				const state = window.__PAPER_HN__;
-				if (!state || !state.current) return;
+				if (!state || !(state.current || state.annual)) return;
 
 				const trigger = document.getElementById('cal-trigger');
 				const popover = document.getElementById('cal-popover');
@@ -1865,8 +1951,11 @@ html(lang="en")
 
 				let editionList = Array.isArray(state.editions) ? [...new Set(state.editions)].sort() : [state.current];
 				let editionSet = new Set(editionList);
+				let annualList = Array.isArray(state.annuals) ? state.annuals : [];
+				const annualsEl = document.getElementById('cal-annuals');
 
-				const [curY, curM] = state.current.split('-').map(Number);
+				// An annual edition has no date of its own, so its calendar opens on the newest daily
+				const [curY, curM] = (state.current || editionList.at(-1) || `${state.annual}-12`).split('-').map(Number);
 				let viewYear = curY;
 				let viewMonth = curM - 1; // 0-indexed
 
@@ -1878,21 +1967,24 @@ html(lang="en")
 					return `${state.basePath}/editions/${key}.html`;
 				}
 				function shortLabel(key) {
+					if (state.annual) return key;
 					const parts = key.split('-').map(Number);
 					return `${SHORT_MONTHS[parts[1] - 1]} ${parts[2]}`;
 				}
 
 				function syncPrevNext() {
-					const idx = editionList.indexOf(state.current);
-					const prev = idx > 0 ? editionList[idx - 1] : null;
-					const next = idx >= 0 && idx < editionList.length - 1 ? editionList[idx + 1] : null;
+					const list = state.annual ? annualList : editionList;
+					const kind = state.annual ? 'annual edition' : 'edition';
+					const idx = list.indexOf(state.annual || state.current);
+					const prev = idx > 0 ? list[idx - 1] : null;
+					const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
 					const latest = editionList[editionList.length - 1];
 
 					if (prevLink) {
 						if (prev) {
 							prevLink.href = editionUrl(prev);
 							prevLink.textContent = `← ${shortLabel(prev)}`;
-							prevLink.title = `Previous edition (${prev})`;
+							prevLink.title = `Previous ${kind} (${prev})`;
 							prevLink.classList.remove('is-disabled');
 							prevLink.removeAttribute('aria-disabled');
 							prevLink.removeAttribute('tabindex');
@@ -1908,7 +2000,7 @@ html(lang="en")
 						if (next) {
 							nextLink.href = editionUrl(next);
 							nextLink.textContent = `${shortLabel(next)} →`;
-							nextLink.title = `Next edition (${next})`;
+							nextLink.title = `Next ${kind} (${next})`;
 							nextLink.classList.remove('is-disabled');
 							nextLink.removeAttribute('aria-disabled');
 							nextLink.removeAttribute('tabindex');
@@ -1924,7 +2016,29 @@ html(lang="en")
 					for (const link of [latestLink, latestFooterLink]) {
 						if (!link) continue;
 						link.href = editionUrl(latest);
-						link.hidden = latest === state.current;
+						link.hidden = !latest || latest === state.current;
+					}
+				}
+
+				function renderAnnuals() {
+					annualsEl.innerHTML = '';
+					annualsEl.hidden = !annualList.length;
+					if (!annualList.length) return;
+					const label = document.createElement('span');
+					label.className = 'cal-annuals-label';
+					label.textContent = 'Year in review';
+					annualsEl.appendChild(label);
+					for (const year of [...annualList].reverse()) {
+						const isCurrent = year === state.annual;
+						const el = document.createElement(isCurrent ? 'span' : 'a');
+						el.textContent = year;
+						if (isCurrent) {
+							el.setAttribute('aria-current', 'page');
+						} else {
+							el.href = editionUrl(year);
+							el.title = `Open the ${year} annual edition`;
+						}
+						annualsEl.appendChild(el);
 					}
 				}
 
@@ -1972,14 +2086,15 @@ html(lang="en")
 						}
 					}
 
-					const firstKey = editionList[0] || state.current;
-					const lastKey = editionList[editionList.length - 1] || state.current;
+					const firstKey = editionList[0] || ym;
+					const lastKey = editionList[editionList.length - 1] || ym;
 					const [minY, minM] = firstKey.split('-').map(Number);
 					const [maxY, maxM] = lastKey.split('-').map(Number);
 					prevMonthBtn.disabled = viewYear < minY || (viewYear === minY && viewMonth <= minM - 1);
 					nextMonthBtn.disabled = viewYear > maxY || (viewYear === maxY && viewMonth >= maxM - 1);
 
 					countEl.textContent = `${editionList.length} ${editionList.length === 1 ? 'edition' : 'editions'}`;
+					renderAnnuals();
 				}
 
 				function setOpen(open) {
@@ -2028,6 +2143,10 @@ html(lang="en")
 					fetch(`${state.basePath}/editions.json`, { cache: 'no-cache' })
 						.then((r) => (r.ok ? r.json() : null))
 						.then((data) => {
+							if (Array.isArray(data?.annuals)) {
+								const years = data.annuals.filter(year => typeof year === 'string' && /^\d{4}$/.test(year));
+								annualList = [...new Set([...annualList, ...years])].sort();
+							}
 							const list = Array.isArray(data) ? data : data?.editions;
 							if (!Array.isArray(list) || !list.length) return;
 							const published = list.filter(key => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key));
